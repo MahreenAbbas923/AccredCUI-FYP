@@ -1,0 +1,3 @@
+export const MAX_SEMESTER_CREDIT_HOURS = 12;
+export const ALLOCATION_FILTERS = ["ALLOCATED", "UNALLOCATED"];
+export const SEMESTER_TERMS = ["SPRING", "SUMMER", "FALL"];

@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build outputs
+.next/
+dist/
+build/
+out/
+
+# Testing
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.idea/
+
+# Database backups and dumps
+*.dump
+*.backup
+*.bak
+*.sql.gz
+backups/
+
+# Temporary files and archives
+*.tmp
+*.temp
+tmp/
+temp/
+*.tgz
+*.swp
+.vscode/

@@ -1,0 +1,596 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  UNIVERSITY_ADMIN
+  DEAN
+  CHAIRMAN
+  HOD
+  CAC_HEAD
+  CAC_MEMBER
+  COORDINATOR
+  FOCAL_PERSON
+  FACULTY_MEMBER
+}
+
+enum RoleScope {
+  UNIVERSITY
+  FACULTY
+  DEPARTMENT
+  PROGRAM
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  INACTIVE
+  ENDED
+}
+
+enum CacPosition {
+  MEMBER
+  SECRETARY
+}
+
+enum PasswordResetStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum SemesterTerm {
+  SPRING
+  SUMMER
+  FALL
+}
+
+enum CacTaskType {
+  WRITE_CLOS
+  MAP_CLOS_TO_PLOS
+  PREPARE_CDF
+  REVIEW_CLO_WORDING
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum CacTaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+}
+
+enum FolderStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  RETURNED
+  ACCEPTED
+}
+
+enum FolderDocumentType {
+  CDF
+  CLO_DOCUMENT
+  COURSE_OUTLINE
+}
+
+enum AssessmentType {
+  QUIZ
+  ASSIGNMENT
+  MIDTERM
+  FINAL
+}
+
+enum SamplePerformance {
+  BEST
+  AVERAGE
+  WORST
+}
+
+enum FolderReminderType {
+  EVIDENCE_REQUEST
+  AUTOMATIC_REMINDER
+}
+
+model AcademicFaculty {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique @db.VarChar(150)
+  code      String   @unique @db.VarChar(20)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  departments     Department[]
+  roleAssignments RoleAssignment[]
+
+  @@map("academic_faculties")
+}
+
+model Department {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  facultyId String   @map("faculty_id") @db.Uuid
+  name      String   @db.VarChar(150)
+  code      String   @unique @db.VarChar(20)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  faculty         AcademicFaculty  @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  programs        Program[]
+  courses         Course[]
+  roleAssignments RoleAssignment[]
+  cacTasks        CacTask[]
+
+  @@unique([facultyId, name])
+  @@map("departments")
+}
+
+model Program {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId String   @map("department_id") @db.Uuid
+  code         String   @unique @db.VarChar(20)
+  name         String   @unique @db.VarChar(150)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department      Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  programCourses  ProgramCourse[]
+  roleAssignments RoleAssignment[]
+
+  @@unique([id, departmentId])
+  @@index([departmentId])
+  @@map("programs")
+}
+
+model User {
+  id                         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId                 String        @unique @map("employee_id") @db.VarChar(30)
+  fullName                   String        @map("full_name") @db.VarChar(150)
+  email                      String        @unique @db.VarChar(254)
+  designation                String        @db.VarChar(100)
+  specialization             String?       @db.VarChar(150)
+  joiningDate                DateTime?     @map("joining_date") @db.Date
+  passwordHash               String?       @map("password_hash") @db.VarChar(100)
+  passwordChangedAt          DateTime?     @map("password_changed_at") @db.Timestamptz(3)
+  mustChangePassword         Boolean       @default(true) @map("must_change_password")
+  temporaryPasswordExpiresAt DateTime?     @map("temporary_password_expires_at") @db.Timestamptz(3)
+  tokenVersion               Int           @default(0) @map("token_version")
+  failedLoginAttempts        Int           @default(0) @map("failed_login_attempts")
+  lockedUntil                DateTime?     @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt                DateTime?     @map("last_login_at") @db.Timestamptz(3)
+  status                     AccountStatus @default(ACTIVE)
+  deletedAt                  DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdById                String?       @map("created_by_id") @db.Uuid
+  createdAt                  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy               User?                   @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdUsers            User[]                  @relation("UserCreatedBy")
+  roleAssignments         RoleAssignment[]        @relation("AssignmentHolder")
+  assignedRoleAssignments RoleAssignment[]        @relation("AssignmentAssignedBy")
+  endedRoleAssignments    RoleAssignment[]        @relation("AssignmentEndedBy")
+  passwordResetRequests   PasswordResetRequest[]  @relation("ResetRequester")
+  resolvedPasswordResets  PasswordResetRequest[]  @relation("ResetResolver")
+  auditLogs               AuditLog[]
+  courseAllocations       CourseAllocation[]      @relation("AllocationTeacher")
+  allocationsMade         CourseAllocation[]      @relation("AllocationAllocatedBy")
+  focalPersonAssignments  FocalPersonAssignment[] @relation("FocalPerson")
+  focalAssignmentsMade    FocalPersonAssignment[] @relation("FocalAssignedBy")
+  createdFolders          CourseFolder[]
+  uploadedFiles           StoredFile[]
+  uploadedAssessments     Assessment[]
+  uploadedSamples         StudentSample[]
+  sentFolderReminders     FolderReminder[]
+  assignedCacTasks        CacTask[]               @relation("TaskAssignee")
+  createdCacTasks         CacTask[]               @relation("TaskAssigner")
+  cacTaskUpdates          CacTaskUpdate[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  code        RoleCode  @id
+  name        String    @unique @db.VarChar(60)
+  scope       RoleScope
+  rank        Int       @unique @db.SmallInt
+  description String    @db.VarChar(255)
+
+  rolePermissions RolePermission[]
+  roleAssignments RoleAssignment[]
+
+  @@map("roles")
+}
+
+model Permission {
+  code        String @id @db.VarChar(80)
+  module      String @db.VarChar(60)
+  description String @db.VarChar(255)
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleCode       RoleCode @map("role_code")
+  permissionCode String   @map("permission_code") @db.VarChar(80)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleCode, permissionCode])
+  @@index([permissionCode])
+  @@map("role_permissions")
+}
+
+model RoleAssignment {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String           @map("user_id") @db.Uuid
+  roleCode     RoleCode         @map("role_code")
+  facultyId    String?          @map("faculty_id") @db.Uuid
+  departmentId String?          @map("department_id") @db.Uuid
+  programId    String?          @map("program_id") @db.Uuid
+  cacPosition  CacPosition?     @map("cac_position")
+  status       AssignmentStatus @default(ACTIVE)
+  startDate    DateTime         @default(dbgenerated("CURRENT_DATE")) @map("start_date") @db.Date
+  endDate      DateTime?        @map("end_date") @db.Date
+  assignedById String?          @map("assigned_by_id") @db.Uuid
+  endedAt      DateTime?        @map("ended_at") @db.Timestamptz(3)
+  endedById    String?          @map("ended_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User             @relation("AssignmentHolder", fields: [userId], references: [id], onDelete: Restrict)
+  role       Role             @relation(fields: [roleCode], references: [code], onDelete: Restrict)
+  faculty    AcademicFaculty? @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  department Department?      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  program    Program?         @relation(fields: [programId, departmentId], references: [id, departmentId], onDelete: Restrict)
+  assignedBy User?            @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+  endedBy    User?            @relation("AssignmentEndedBy", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([roleCode, status])
+  @@index([facultyId, roleCode])
+  @@index([departmentId, roleCode])
+  @@index([programId])
+  @@map("role_assignments")
+}
+
+model PasswordResetRequest {
+  id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  status       PasswordResetStatus @default(PENDING)
+  requestedAt  DateTime            @default(now()) @map("requested_at") @db.Timestamptz(3)
+  resolvedAt   DateTime?           @map("resolved_at") @db.Timestamptz(3)
+  resolvedById String?             @map("resolved_by_id") @db.Uuid
+
+  user       User  @relation("ResetRequester", fields: [userId], references: [id], onDelete: Restrict)
+  resolvedBy User? @relation("ResetResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([status, requestedAt])
+  @@map("password_reset_requests")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(80)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String?  @map("entity_id") @db.Uuid
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Semester {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  term           SemesterTerm
+  year           Int          @db.SmallInt
+  name           String       @unique @db.VarChar(30)
+  startDate      DateTime     @map("start_date") @db.Date
+  endDate        DateTime     @map("end_date") @db.Date
+  isCurrent      Boolean?     @unique @map("is_current")
+  cdfDeadline    DateTime?    @map("cdf_deadline") @db.Date
+  folderDeadline DateTime?    @map("folder_deadline") @db.Date
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  courseSections         CourseSection[]
+  focalPersonAssignments FocalPersonAssignment[]
+  cacTasks               CacTask[]
+
+  @@unique([term, year])
+  @@map("semesters")
+}
+
+model Course {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId      String   @map("department_id") @db.Uuid
+  code              String   @unique @db.VarChar(20)
+  title             String   @db.VarChar(200)
+  theoryCreditHours Int      @map("theory_credit_hours") @db.SmallInt
+  labCreditHours    Int      @default(0) @map("lab_credit_hours") @db.SmallInt
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department             Department              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  prerequisites          CoursePrerequisite[]    @relation("CourseHasPrerequisite")
+  requiredFor            CoursePrerequisite[]    @relation("PrerequisiteOfCourse")
+  programCourses         ProgramCourse[]
+  focalPersonAssignments FocalPersonAssignment[]
+  cacTasks               CacTask[]
+
+  @@index([departmentId])
+  @@map("courses")
+}
+
+model CoursePrerequisite {
+  courseId             String @map("course_id") @db.Uuid
+  prerequisiteCourseId String @map("prerequisite_course_id") @db.Uuid
+
+  course             Course @relation("CourseHasPrerequisite", fields: [courseId], references: [id], onDelete: Cascade)
+  prerequisiteCourse Course @relation("PrerequisiteOfCourse", fields: [prerequisiteCourseId], references: [id], onDelete: Restrict)
+
+  @@id([courseId, prerequisiteCourseId])
+  @@index([prerequisiteCourseId])
+  @@map("course_prerequisites")
+}
+
+model ProgramCourse {
+  programId      String @map("program_id") @db.Uuid
+  courseId       String @map("course_id") @db.Uuid
+  semesterNumber Int?   @map("semester_number") @db.SmallInt
+
+  program  Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course   Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  sections CourseSection[]
+
+  @@id([programId, courseId])
+  @@index([courseId])
+  @@map("program_courses")
+}
+
+model CourseSection {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  semesterId  String   @map("semester_id") @db.Uuid
+  programId   String   @map("program_id") @db.Uuid
+  courseId    String   @map("course_id") @db.Uuid
+  sectionCode String   @map("section_code") @db.VarChar(10)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  semester      Semester          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  programCourse ProgramCourse     @relation(fields: [programId, courseId], references: [programId, courseId], onDelete: Restrict)
+  allocation    CourseAllocation?
+  folder        CourseFolder?
+
+  @@unique([semesterId, courseId, programId, sectionCode], map: "course_sections_offering_key")
+  @@index([programId, courseId])
+  @@map("course_sections")
+}
+
+model CourseAllocation {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sectionId       String   @unique @map("section_id") @db.Uuid
+  facultyMemberId String   @map("faculty_member_id") @db.Uuid
+  allocatedById   String   @map("allocated_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  section       CourseSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  facultyMember User          @relation("AllocationTeacher", fields: [facultyMemberId], references: [id], onDelete: Restrict)
+  allocatedBy   User          @relation("AllocationAllocatedBy", fields: [allocatedById], references: [id], onDelete: Restrict)
+
+  @@index([facultyMemberId])
+  @@map("course_allocations")
+}
+
+model FocalPersonAssignment {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  focalPersonId String   @map("focal_person_id") @db.Uuid
+  courseId      String   @map("course_id") @db.Uuid
+  semesterId    String   @map("semester_id") @db.Uuid
+  assignedById  String   @map("assigned_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  focalPerson User     @relation("FocalPerson", fields: [focalPersonId], references: [id], onDelete: Restrict)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semester    Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  assignedBy  User     @relation("FocalAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, semesterId])
+  @@index([focalPersonId, semesterId])
+  @@map("focal_person_assignments")
+}
+
+model CourseFolder {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sectionId   String       @unique @map("section_id") @db.Uuid
+  status      FolderStatus @default(DRAFT)
+  version     Int          @default(1)
+  deadline    DateTime?    @db.Date
+  submittedAt DateTime?    @map("submitted_at") @db.Timestamptz(3)
+  createdById String       @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  section     CourseSection    @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  documents   FolderDocument[]
+  assessments Assessment[]
+  reminders   FolderReminder[]
+
+  @@index([status])
+  @@map("course_folders")
+}
+
+model StoredFile {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  originalName   String   @map("original_name") @db.VarChar(255)
+  storageKey     String   @unique @map("storage_key") @db.VarChar(500)
+  mimeType       String   @map("mime_type") @db.VarChar(100)
+  sizeBytes      Int      @map("size_bytes")
+  checksumSha256 String   @map("checksum_sha256") @db.Char(64)
+  uploadedById   String   @map("uploaded_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  uploadedBy      User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  folderDocuments FolderDocument[]
+  assessments     Assessment[]
+  studentSamples  StudentSample[]
+
+  @@index([uploadedById])
+  @@map("stored_files")
+}
+
+model FolderDocument {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  folderId     String             @map("folder_id") @db.Uuid
+  documentType FolderDocumentType @map("document_type")
+  fileId       String             @map("file_id") @db.Uuid
+  versionLabel String?            @map("version_label") @db.VarChar(30)
+  attachedAt   DateTime           @default(now()) @map("attached_at") @db.Timestamptz(3)
+
+  folder CourseFolder @relation(fields: [folderId], references: [id], onDelete: Restrict)
+  file   StoredFile   @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@unique([folderId, documentType])
+  @@index([fileId])
+  @@map("folder_documents")
+}
+
+model Assessment {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  folderId       String         @map("folder_id") @db.Uuid
+  assessmentType AssessmentType @map("assessment_type")
+  sequenceNumber Int            @map("sequence_number") @db.SmallInt
+  heldOn         DateTime?      @map("held_on") @db.Date
+  totalMarks     Decimal?       @map("total_marks") @db.Decimal(6, 2)
+  fileId         String?        @map("file_id") @db.Uuid
+  uploadedById   String         @map("uploaded_by_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  folder     CourseFolder    @relation(fields: [folderId], references: [id], onDelete: Restrict)
+  file       StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  uploadedBy User            @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  samples    StudentSample[]
+
+  @@unique([folderId, assessmentType, sequenceNumber])
+  @@index([fileId])
+  @@map("assessments")
+}
+
+model StudentSample {
+  id                      String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assessmentId            String            @map("assessment_id") @db.Uuid
+  performanceLevel        SamplePerformance @map("performance_level")
+  fileId                  String            @map("file_id") @db.Uuid
+  obtainedMarks           Decimal           @map("obtained_marks") @db.Decimal(6, 2)
+  identityHiddenConfirmed Boolean           @map("identity_hidden_confirmed")
+  uploadedById            String            @map("uploaded_by_id") @db.Uuid
+  createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  file       StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  uploadedBy User       @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentId, performanceLevel])
+  @@index([fileId])
+  @@map("student_samples")
+}
+
+model FolderReminder {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  folderId     String             @map("folder_id") @db.Uuid
+  reminderType FolderReminderType @map("reminder_type")
+  sentById     String?            @map("sent_by_id") @db.Uuid
+  message      String?            @db.VarChar(1000)
+  missingItems Json               @map("missing_items")
+  sentAt       DateTime           @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  folder CourseFolder @relation(fields: [folderId], references: [id], onDelete: Restrict)
+  sentBy User?        @relation(fields: [sentById], references: [id], onDelete: Restrict)
+
+  @@index([folderId, sentAt])
+  @@map("folder_reminders")
+}
+
+model CacTask {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId   String        @map("department_id") @db.Uuid
+  semesterId     String        @map("semester_id") @db.Uuid
+  courseId       String        @map("course_id") @db.Uuid
+  taskType       CacTaskType   @map("task_type")
+  assignedToId   String        @map("assigned_to_id") @db.Uuid
+  assignedById   String        @map("assigned_by_id") @db.Uuid
+  priority       TaskPriority  @default(MEDIUM)
+  deadline       DateTime      @db.Date
+  note           String?       @db.VarChar(500)
+  status         CacTaskStatus @default(NOT_STARTED)
+  progress       Int           @default(0) @db.SmallInt
+  memberNote     String?       @map("member_note") @db.VarChar(300)
+  completedAt    DateTime?     @map("completed_at") @db.Timestamptz(3)
+  lastReminderAt DateTime?     @map("last_reminder_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  semester   Semester        @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  course     Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  assignedTo User            @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  assignedBy User            @relation("TaskAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  updates    CacTaskUpdate[]
+
+  @@index([assignedToId, status])
+  @@index([departmentId, semesterId, status])
+  @@index([courseId])
+  @@index([deadline])
+  @@map("cac_tasks")
+}
+
+model CacTaskUpdate {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId      String        @map("task_id") @db.Uuid
+  updatedById String        @map("updated_by_id") @db.Uuid
+  status      CacTaskStatus
+  progress    Int           @db.SmallInt
+  note        String?       @db.VarChar(300)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      CacTask @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  updatedBy User    @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([updatedById])
+  @@map("cac_task_updates")
+}

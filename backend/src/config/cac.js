@@ -1,0 +1,10 @@
+export const TASK_TYPES = ["WRITE_CLOS", "MAP_CLOS_TO_PLOS", "PREPARE_CDF", "REVIEW_CLO_WORDING"];
+export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
+export const TASK_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "DONE"];
+export const TASK_NOTE_MAX = 500;
+export const MEMBER_NOTE_MAX = 300;
+export const PROGRESS_STEP = 10;
+export const REMINDER_WINDOW_DAYS = 2;
+export const REMINDER_INTERVAL_HOURS = 24;
+export const REMINDER_SCAN_MINUTES = 60;
+export const COMPLETION_WEEKS = 8;

@@ -1,0 +1,75 @@
+export const DESIGNATIONS = ["Professor", "Associate Professor", "Assistant Professor", "Lecturer", "Lab Engineer"];
+
+export const MANAGED_ROLES = {
+  deans: {
+    roleCode: "DEAN",
+    label: "Dean",
+    permission: "accounts.dean.manage",
+    createsAccount: true,
+    scopeType: "FACULTY",
+    singleHolder: true,
+    allowsExistingFaculty: true,
+  },
+  chairmen: {
+    roleCode: "CHAIRMAN",
+    label: "Chairman",
+    permission: "accounts.chairman.manage",
+    createsAccount: true,
+    scopeType: "DEPARTMENT",
+    singleHolder: true,
+    allowsExistingFaculty: true,
+  },
+  "cac-heads": {
+    roleCode: "CAC_HEAD",
+    label: "CAC Head",
+    permission: "accounts.cac_head.manage",
+    createsAccount: true,
+    scopeType: "DEPARTMENT",
+    singleHolder: true,
+    termEndRequired: true,
+    allowsExistingFaculty: true,
+  },
+  faculty: {
+    roleCode: "FACULTY_MEMBER",
+    label: "Faculty Member",
+    permission: "accounts.faculty.manage",
+    createsAccount: true,
+    scopeType: "DEPARTMENT",
+    facultyProfile: true,
+  },
+  hods: {
+    roleCode: "HOD",
+    label: "HOD",
+    permission: "roles.hod.manage",
+    createsAccount: false,
+    scopeType: "DEPARTMENT",
+    singleHolder: true,
+    hasTerm: true,
+  },
+  coordinators: {
+    roleCode: "COORDINATOR",
+    label: "Coordinator",
+    permission: "roles.coordinator.manage",
+    createsAccount: false,
+    scopeType: "PROGRAM",
+    singleHolder: true,
+  },
+  "cac-members": {
+    roleCode: "CAC_MEMBER",
+    label: "CAC Member",
+    permission: "accounts.cac_member.manage",
+    createsAccount: false,
+    scopeType: "DEPARTMENT",
+    hasPosition: true,
+    hasTerm: true,
+  },
+  "focal-persons": {
+    roleCode: "FOCAL_PERSON",
+    label: "Focal Person",
+    permission: "roles.focal_person.manage",
+    createsAccount: false,
+    scopeType: "DEPARTMENT",
+  },
+};
+
+export const MAX_TERM_YEARS = 3;
