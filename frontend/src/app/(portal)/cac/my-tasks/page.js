@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { RequirePermission } from "../../../../components/auth/RequirePermission";
 import { PriorityBadge, ProgressBar, TaskStatusBadge } from "../../../../components/cac/TaskBadges";
@@ -65,6 +66,9 @@ function MyTasks() {
       className: "text-right whitespace-nowrap",
       render: (row) => (
         <div className="flex justify-end gap-2">
+          <Link href={`/cac/my-tasks/${row.id}`} className="inline-flex h-7 items-center rounded-md bg-brand px-2.5 text-xs font-medium text-white hover:bg-brand-dark">
+            {row.taskType === "PREPARE_CDF" ? "Prepare CDF" : "Prepare CLOs"}
+          </Link>
           <Button size="sm" variant="secondary" onClick={() => setModal({ type: "detail", taskId: row.id })}>
             View
           </Button>

@@ -43,6 +43,15 @@ export function CacMemberDashboard({ data }) {
               { key: "deadline", header: "Deadline", render: (row) => <span className={row.isOverdue ? "font-medium text-red-600" : ""}>{formatDate(row.deadline)}</span> },
               { key: "progress", header: "Progress", render: (row) => <ProgressBar value={row.progress} tone={row.isOverdue ? "red" : "brand"} /> },
               { key: "status", header: "Status", render: (row) => <TaskStatusBadge task={row} /> },
+              {
+                key: "open",
+                header: "",
+                render: (row) => (
+                  <Link href={`/cac/my-tasks/${row.id}`} className="whitespace-nowrap text-xs font-medium text-brand-accent hover:underline">
+                    {row.taskType === "PREPARE_CDF" ? "Prepare CDF" : "Prepare CLOs"}
+                  </Link>
+                ),
+              },
             ]}
           />
         </Card>

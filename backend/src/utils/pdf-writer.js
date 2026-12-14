@@ -11,7 +11,7 @@ const WIDTHS = [
 ];
 const SPECIAL = { "–": 0x96, "—": 0x97, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "…": 0x85 };
 
-function textWidth(text, size, bold = false) {
+export function textWidth(text, size, bold = false) {
   let units = 0;
   for (const character of String(text)) {
     const code = character.charCodeAt(0);
@@ -28,7 +28,7 @@ function fit(text, width, size, bold) {
   return `${cut}...`;
 }
 
-function encode(text) {
+export function encode(text) {
   const bytes = [];
   for (const character of String(text).replace(/→/g, ">")) {
     const code = character.charCodeAt(0);
@@ -74,7 +74,7 @@ function columnWidths(table) {
   return capped.map((width, index) => width + (extraTotal > 0 ? (extra[index] / extraTotal) * Math.max(0, flexible) : 0));
 }
 
-function serialize(pages, title) {
+export function serialize(pages, title, page = PAGE) {
   const objects = [];
   const add = (body) => objects.push(body) && objects.length;
   add("<< /Type /Catalog /Pages 2 0 R >>");
@@ -85,7 +85,7 @@ function serialize(pages, title) {
   const pageIds = pages.map((ops) => {
     const stream = deflateSync(Buffer.from(ops.join("\n"), "latin1"));
     const contentId = add({ stream, dictionary: `<< /Length ${stream.length} /Filter /FlateDecode >>` });
-    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE.width} ${PAGE.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`);
   });
   objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
 

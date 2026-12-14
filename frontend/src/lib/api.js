@@ -81,6 +81,9 @@ async function readResponse(path, response) {
   const error = new Error(data.error?.message ?? "Something went wrong. Please try again.");
   error.status = response.status;
   error.fields = data.error?.fields ?? {};
+  error.code = data.error?.code ?? null;
+  error.retryAfterSeconds = data.error?.retryAfterSeconds ?? null;
+  error.problems = data.error?.problems ?? [];
   throw error;
 }
 

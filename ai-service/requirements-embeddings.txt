@@ -1,0 +1,12 @@
+# CPU-only embedding, retrieval and database stack (versions tested locally).
+# Install torch from the CPU index first: pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers==5.7.0
+transformers==5.27.1
+tokenizers==0.23.3
+huggingface_hub==2.7.0
+safetensors==0.8.0
+numpy==2.5.5
+scikit-learn==1.10.0
+scipy==1.18.1
+psycopg[binary]==3.3.10
+networkx==3.7

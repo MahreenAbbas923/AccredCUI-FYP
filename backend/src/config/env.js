@@ -60,6 +60,24 @@ function readStorage(source) {
   };
 }
 
+// The AI service is optional: without it the rest of AccredCUI works and CLO/CDF AI features report that they are unavailable.
+function readAiService(source) {
+  const url = source.AI_SERVICE_URL?.trim();
+  if (!url) return null;
+  if (!/^https?:\/\//.test(url)) {
+    throw new Error("AI_SERVICE_URL must be an http(s) URL");
+  }
+  const key = source.AI_SERVICE_KEY?.trim() ?? "";
+  if (key.length < 24) {
+    throw new Error("AI_SERVICE_KEY must be at least 24 characters when AI_SERVICE_URL is set");
+  }
+  const timeoutMs = Number(source.AI_SERVICE_TIMEOUT_MS ?? 180000);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 5000 || timeoutMs > 600000) {
+    throw new Error("AI_SERVICE_TIMEOUT_MS must be an integer between 5000 and 600000");
+  }
+  return { url: url.replace(/\/+$/, ""), key, timeoutMs };
+}
+
 function loadEnv() {
   try {
     const nodeEnv = readNodeEnv(process.env.NODE_ENV);
@@ -72,6 +90,7 @@ function loadEnv() {
       jwtSecret: readJwtSecret(process.env.JWT_SECRET),
       sessionHours: readSessionHours(process.env.SESSION_HOURS),
       storage: readStorage(process.env),
+      aiService: readAiService(process.env),
     };
   } catch (error) {
     console.error(`Invalid environment configuration: ${error.message}`);

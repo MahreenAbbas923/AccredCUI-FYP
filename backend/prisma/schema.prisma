@@ -106,6 +106,40 @@ enum FolderReminderType {
   AUTOMATIC_REMINDER
 }
 
+enum CdfDocumentKind {
+  CDF
+  CLO_SET
+}
+
+enum CdfOrigin {
+  AI_CLOS
+  AI_REVISION
+  AI_NEW_COURSE
+  MANUAL
+}
+
+enum CdfVersionStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  APPROVED
+  SUPERSEDED
+}
+
+enum CdfVersionSource {
+  AI_GENERATED
+  AI_REFINED
+  MANUAL
+  NEW_REVISION
+}
+
+enum CdfReviewAction {
+  SUBMITTED
+  RETURNED
+  APPROVED
+  COMMENTED
+}
+
 model AcademicFaculty {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique @db.VarChar(150)
@@ -134,6 +168,7 @@ model Department {
   courses         Course[]
   roleAssignments RoleAssignment[]
   cacTasks        CacTask[]
+  cdfDocuments    CdfDocument[]
 
   @@unique([facultyId, name])
   @@map("departments")
@@ -151,6 +186,7 @@ model Program {
   department      Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   programCourses  ProgramCourse[]
   roleAssignments RoleAssignment[]
+  cdfDocuments    CdfDocument[]
 
   @@unique([id, departmentId])
   @@index([departmentId])
@@ -199,6 +235,11 @@ model User {
   assignedCacTasks        CacTask[]               @relation("TaskAssignee")
   createdCacTasks         CacTask[]               @relation("TaskAssigner")
   cacTaskUpdates          CacTaskUpdate[]
+  createdCdfDocuments     CdfDocument[]           @relation("CdfDocumentCreator")
+  createdCdfVersions      CdfVersion[]            @relation("CdfVersionCreator")
+  submittedCdfVersions    CdfVersion[]            @relation("CdfVersionSubmitter")
+  reviewedCdfVersions     CdfVersion[]            @relation("CdfVersionReviewer")
+  cdfReviewComments       CdfReviewComment[]
 
   @@index([status])
   @@map("users")
@@ -347,6 +388,7 @@ model Course {
   programCourses         ProgramCourse[]
   focalPersonAssignments FocalPersonAssignment[]
   cacTasks               CacTask[]
+  cdfDocuments           CdfDocument[]
 
   @@index([departmentId])
   @@map("courses")
@@ -570,6 +612,7 @@ model CacTask {
   assignedTo User            @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
   assignedBy User            @relation("TaskAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
   updates    CacTaskUpdate[]
+  cdfDocuments CdfDocument[]
 
   @@index([assignedToId, status])
   @@index([departmentId, semesterId, status])
@@ -593,4 +636,84 @@ model CacTaskUpdate {
   @@index([taskId, createdAt])
   @@index([updatedById])
   @@map("cac_task_updates")
+}
+
+// Module 3: CLO/CDF management. A document is one CLO set or CDF of a course (or of a proposed new course) in one program;
+// its versions keep every generated, refined, edited and approved state.
+model CdfDocument {
+  id                      String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId            String          @map("department_id") @db.Uuid
+  programId               String          @map("program_id") @db.Uuid
+  courseId                String?         @map("course_id") @db.Uuid
+  proposedCourseTitle     String?         @map("proposed_course_title") @db.VarChar(200)
+  kind                    CdfDocumentKind
+  origin                  CdfOrigin
+  title                   String          @db.VarChar(200)
+  basedOnCdfVersion       String?         @map("based_on_cdf_version") @db.VarChar(10)
+  institutionalDocumentId String?         @map("institutional_document_id") @db.VarChar(64)
+  cacTaskId               String?         @map("cac_task_id") @db.Uuid
+  createdById             String          @map("created_by_id") @db.Uuid
+  createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  program    Program      @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course     Course?      @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  cacTask    CacTask?     @relation(fields: [cacTaskId], references: [id], onDelete: SetNull)
+  createdBy  User         @relation("CdfDocumentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  versions   CdfVersion[]
+
+  @@index([departmentId, programId])
+  @@index([courseId])
+  @@index([cacTaskId])
+  @@map("cdf_documents")
+}
+
+model CdfVersion {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId           String           @map("document_id") @db.Uuid
+  versionNumber        Int              @map("version_number") @db.SmallInt
+  status               CdfVersionStatus @default(DRAFT)
+  source               CdfVersionSource
+  content              Json
+  contentHash          String           @map("content_hash") @db.Char(64)
+  aiResult             Json?            @map("ai_result")
+  validationReport     Json?            @map("validation_report")
+  validatedContentHash String?          @map("validated_content_hash") @db.Char(64)
+  validatedAt          DateTime?        @map("validated_at") @db.Timestamptz(3)
+  parentVersionId      String?          @map("parent_version_id") @db.Uuid
+  createdById          String           @map("created_by_id") @db.Uuid
+  submittedById        String?          @map("submitted_by_id") @db.Uuid
+  submittedAt          DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  reviewedById         String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt           DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  document      CdfDocument        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  parentVersion CdfVersion?        @relation("CdfVersionParent", fields: [parentVersionId], references: [id], onDelete: Restrict)
+  childVersions CdfVersion[]       @relation("CdfVersionParent")
+  createdBy     User               @relation("CdfVersionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  submittedBy   User?              @relation("CdfVersionSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedBy    User?              @relation("CdfVersionReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  comments      CdfReviewComment[]
+
+  @@unique([documentId, versionNumber])
+  @@index([status])
+  @@map("cdf_versions")
+}
+
+model CdfReviewComment {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  versionId String          @map("version_id") @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  action    CdfReviewAction
+  comment   String?         @db.VarChar(2000)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  version CdfVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  author  User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, createdAt])
+  @@map("cdf_review_comments")
 }

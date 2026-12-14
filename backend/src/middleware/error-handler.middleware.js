@@ -32,7 +32,7 @@ export function errorHandler(error, request, response, _next) {
     return;
   }
 
-  if (Number.isInteger(error?.statusCode) && error.statusCode < 500) {
+  if (Number.isInteger(error?.statusCode) && (error.statusCode < 500 || error.expose === true)) {
     response.status(error.statusCode).json({ error: { message: error.message, ...(error.details ?? {}) } });
     return;
   }

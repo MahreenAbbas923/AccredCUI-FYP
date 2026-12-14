@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { RequirePermission } from "../../../../components/auth/RequirePermission";
 import { MemberProgressBars } from "../../../../components/cac/TaskCharts";
@@ -62,9 +63,14 @@ function TaskBoard() {
       header: "",
       className: "text-right",
       render: (row) => (
-        <Button size="sm" variant="secondary" onClick={() => setModal({ type: "detail", taskId: row.id })}>
-          View
-        </Button>
+        <div className="flex justify-end gap-2 whitespace-nowrap">
+          <Link href={`/cac/tasks/${row.id}`} className="inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            {row.taskType === "PREPARE_CDF" ? "CDF" : "CLOs"}
+          </Link>
+          <Button size="sm" variant="secondary" onClick={() => setModal({ type: "detail", taskId: row.id })}>
+            View
+          </Button>
+        </div>
       ),
     },
   ];

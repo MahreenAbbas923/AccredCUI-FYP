@@ -1,0 +1,3 @@
+# LLM generation stack (versions installed and used locally). Provider-independent code lives in generation/.
+google-genai==3.9.0
+pydantic==2.14.4

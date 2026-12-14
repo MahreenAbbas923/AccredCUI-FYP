@@ -139,6 +139,57 @@ backend/src
 - Each report exports to PDF or Excel (`GET /api/reports/:report/export?format=pdf|xlsx`), generated on the server without extra packages and recorded in the audit log.
 - CLO attainment, course evaluation, continuous improvement, curriculum similarity and CLO risk reports are listed as upcoming and connect when Modules 3, 6, 8, 9 and 10 are built; no placeholder data is shown.
 
+## AI-assisted CLO/CDF preparation in CAC tasks (Module 3)
+
+CLO and CDF preparation is part of the CAC task workflow; there is no separate module or role.
+
+- **CAC Member:** opens an assigned task from **My Tasks** or the dashboard (*Prepare CLOs* or *Prepare CDF*).
+  - *Write CLOs*, *Map CLOs to PLOs* and *Review CLO wording* tasks prepare the course's CLO set.
+  - *Prepare CDF* tasks either revise the course's institutional CDF or, when the course has none, generate a new CDF from related institutional evidence.
+- **The workspace** takes the course, credit hours and prerequisites from the task. The member chooses the program, the institutional CDF version, and optional requirements or modernization instructions. The member can then:
+  - **Generate with AI** (the only action, with *Refine with AI*, that calls Gemini). Automatic refinement is off by default.
+  - **Preview topic recommendations** (retrieval and curriculum graph only, no Gemini).
+  - **Start manually**, blank or from the institutional CDF.
+- **Results** appear as academic tables:
+  - course information and prerequisites, objectives and contents
+  - units with teaching hours
+  - theory and lab CLOs with Bloom domain and level, unit and GA/SO mappings
+  - assessment mapping, references and proposed additions
+  - tabs for academic validation (39 rules), evidence and explanation, comparison with the original CDF, and review and history
+
+  Editing and **Validate** use no Gemini quota.
+- **Review:** the member submits a validated draft with no errors. The **CAC Head** opens the task from **CAC Tasks → CLOs/CDF**, then returns it for correction or approves it, acknowledging warnings.
+  - Nothing is approved automatically.
+  - Approved versions are kept when a new revision starts.
+  - Each step is added to the task history and `audit_logs`.
+- **Permissions** reuse the existing CAC permissions:
+  - `cac_tasks.update_own` with task ownership: prepare
+  - `cac_tasks.manage`: review
+  - `cac_tasks.view`: read-only
+- **Database:** migration `20261215090000_clo_cdf_management` adds `cdf_documents`, `cdf_versions` and `cdf_review_comments`. It changes no existing table. Apply it with `npx prisma migrate deploy`.
+
+### Running the three services
+
+```powershell
+# 1. AI service (ai-service, Python venv)
+cd ai-service
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-api.txt          # fastapi + uvicorn (once)
+uvicorn api.app:app --host 127.0.0.1 --port 8001
+
+# 2. Backend (backend/.env needs AI_SERVICE_URL=http://127.0.0.1:8001 and the same AI_SERVICE_KEY as ai-service/.env)
+cd backend
+npx prisma migrate deploy
+npx prisma generate
+npm run dev
+
+# 3. Frontend
+cd frontend
+npm run dev
+```
+
+`AI_MOCK_PROVIDER=1` (with `AI_ENVIRONMENT=development`) makes the AI service replay saved drafts instead of calling Gemini. It is for development and testing only, it is refused in production, and the interface labels it. Backend tests: `npm test` in `backend` (in-memory database, fake AI service, no Gemini).
+
 ## Performance
 
 - Prisma uses the `relationJoins` preview feature, so each query loads its related records in one SQL statement instead of one per relation. After pulling changes to `schema.prisma`, stop the backend and run `npx prisma generate` in `backend` (no migration needed).

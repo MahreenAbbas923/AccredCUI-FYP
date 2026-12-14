@@ -12,7 +12,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "perf:audit": "node scripts/perf-audit.js"
+    "perf:audit": "node scripts/perf-audit.js",
+    "test": "node --test --experimental-test-module-mocks \"tests/*.test.js\""
   },
   "license": "ISC",
   "dependencies": {
