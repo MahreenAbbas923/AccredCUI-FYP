@@ -30,9 +30,9 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
-      <h2 className="text-2xl font-semibold text-slate-900">Forgot password</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-slate-900">Forgot password</h2>
       <p className="mt-1 text-sm text-slate-500">Request a password reset from the University Admin.</p>
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
         {confirmation ? (
           <Alert tone="success">{confirmation}</Alert>
         ) : (
@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
             </Button>
           </>
         )}
-        <Link href="/login" className="block text-sm text-brand-accent hover:underline">
+        <Link href="/login" className="block text-sm font-medium text-brand hover:underline">
           Back to sign in
         </Link>
       </form>

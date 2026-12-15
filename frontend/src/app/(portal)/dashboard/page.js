@@ -48,7 +48,8 @@ export default function DashboardPage() {
       ) : ready ? (
         <>
           <RoleDashboard data={data} />
-          <AllocationSummary allocation={data.allocation} />
+          {/* A faculty member's courses are part of their own dashboard columns. */}
+          {session.role.code !== "FACULTY_MEMBER" && <AllocationSummary allocation={data.allocation} />}
           <FolderSummary folders={data.folders} />
         </>
       ) : (

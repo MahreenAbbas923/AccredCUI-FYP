@@ -110,7 +110,7 @@ export function TaskFormModal({ options, task, onClose, onSaved }) {
             maxLength={NOTE_LIMIT}
             value={form.note}
             onChange={update("note")}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="control block w-full px-3 py-2"
           />
         </Field>
         {!isEdit && <Alert tone="info">The member sees the task on their dashboard and My Tasks screen as soon as it is saved.</Alert>}

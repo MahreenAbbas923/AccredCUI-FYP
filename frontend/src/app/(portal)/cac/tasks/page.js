@@ -52,7 +52,7 @@ function TaskBoard() {
   const columns = [
     { key: "course", header: "Course", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
     { key: "task", header: "Task", render: (row) => <span className="whitespace-nowrap">{TASK_TYPE_LABELS[row.taskType]}</span> },
-    { key: "member", header: "Member", render: (row) => row.assignedTo.fullName },
+    { key: "member", header: "Member", className: "min-w-28", render: (row) => row.assignedTo.fullName },
     ...(departments.length > 1 ? [{ key: "department", header: "Department", render: (row) => row.department.code }] : []),
     { key: "deadline", header: "Deadline", render: (row) => <span className={`whitespace-nowrap ${row.isOverdue ? "font-medium text-red-600" : ""}`}>{formatDate(row.deadline)}</span> },
     { key: "priority", header: "Priority", render: (row) => <PriorityBadge priority={row.priority} /> },
@@ -64,7 +64,7 @@ function TaskBoard() {
       className: "text-right",
       render: (row) => (
         <div className="flex justify-end gap-2 whitespace-nowrap">
-          <Link href={`/cac/tasks/${row.id}`} className="inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          <Link href={`/cac/tasks/${row.id}`} className="inline-flex h-7 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-navy">
             {row.taskType === "PREPARE_CDF" ? "CDF" : "CLOs"}
           </Link>
           <Button size="sm" variant="secondary" onClick={() => setModal({ type: "detail", taskId: row.id })}>
@@ -103,10 +103,10 @@ function TaskBoard() {
         ]}
       />
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card title="Task list" className="xl:col-span-2" bodyClassName="">
+      <div className="grid items-start gap-4 2xl:grid-cols-4">
+        <Card title="Task list" className="2xl:col-span-3" bodyClassName="">
           <TaskTabs tabs={TASK_TABS} value={tab} counts={summary} onChange={filter(setTab)} />
-          <div className="flex flex-wrap gap-3 px-5 py-4 print:hidden">
+          <div className="filter-bar print:hidden">
             <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search by course, member or note" />
             <FilterSelect value={memberId} onChange={filter(setMemberId)} allLabel="All members" options={memberProgress.map((member) => ({ value: member.userId, label: member.fullName }))} />
             <FilterSelect value={taskType} onChange={filter(setTaskType)} allLabel="All task types" options={optionsFrom(TASK_TYPE_LABELS)} />

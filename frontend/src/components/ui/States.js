@@ -1,7 +1,7 @@
 import { Alert } from "./Alert";
 
 export function LoadingState({ label = "Loading…" }) {
-  return <div className="py-16 text-center text-sm text-slate-500">{label}</div>;
+  return <div className="py-12 text-center text-sm font-medium text-slate-500">{label}</div>;
 }
 
 export function ErrorState({ error }) {
@@ -13,5 +13,5 @@ export function NotAuthorized() {
 }
 
 export function EmptyState({ children }) {
-  return <p className="py-6 text-center text-sm text-slate-500">{children}</p>;
+  return <p className="px-4 py-6 text-center text-sm text-slate-500">{children}</p>;
 }

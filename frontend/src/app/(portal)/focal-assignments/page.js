@@ -95,7 +95,7 @@ function FocalAssignments() {
     { key: "course", header: "Course", render: (row) => <PersonCell name={row.code} detail={row.title} /> },
     { key: "sections", header: "Sections", render: (row) => <span className="text-xs">{row.sections.join(", ")}</span> },
     { key: "teachers", header: "Teachers", render: (row) => (row.teachers.length ? row.teachers.map((teacher) => teacher.fullName).join(", ") : <span className="text-slate-400">Not allocated</span>) },
-    { key: "focal", header: "Focal person", render: (row) => (row.focalPerson ? <span className="font-medium text-slate-900">{row.focalPerson.fullName}</span> : <Badge tone="red">Not assigned</Badge>) },
+    { key: "focal", header: "Focal person", render: (row) => (row.focalPerson ? <span className="font-medium text-slate-900">{row.focalPerson.fullName}</span> : <Badge dot tone="red">Not assigned</Badge>) },
     ...(data.canManage
       ? [
           {
@@ -123,10 +123,7 @@ function FocalAssignments() {
     <>
       <PageHeader title="Focal Person Courses" subtitle={`Course-wise folder evaluators · ${data.semester.name} · ${assigned} of ${data.items.length} courses covered`} />
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-      <Card title="Offered courses" bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
-          <FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
-        </div>
+      <Card title="Offered courses" bodyClassName="" actions={<FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />}>
         <DataTable rowKey="courseId" columns={columns} rows={data.items} loading={loading} emptyMessage="No courses have sections this semester yet." />
       </Card>
       {modal && (

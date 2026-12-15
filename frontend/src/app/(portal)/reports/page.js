@@ -29,7 +29,7 @@ function formatCell(value, type) {
 function Filters({ catalog, definition, filters, setFilter }) {
   const show = (name) => definition.filters.includes(name);
   return (
-    <div className="flex flex-wrap gap-3 px-5 py-4">
+    <div className="filter-bar">
       <FilterSelect value={filters.semesterId} onChange={setFilter("semesterId")} allLabel="Current semester" options={catalog.semesters.map((item) => ({ value: item.id, label: item.name }))} />
       {show("programId") && catalog.programs.length > 1 && (
         <FilterSelect value={filters.programId} onChange={setFilter("programId")} allLabel="All programs" options={catalog.programs.map((item) => ({ value: item.id, label: item.code }))} />
@@ -47,19 +47,45 @@ function Filters({ catalog, definition, filters, setFilter }) {
   );
 }
 
-function ReportBody({ report, loading }) {
+function ChartCard({ chart }) {
   return (
-    <div className={`space-y-6 ${loading ? "opacity-60" : ""}`}>
-      <StatGrid cards={report.summary.map((item) => ({ label: item.label, value: formatCell(item.value, item.type), hint: item.hint }))} />
-      {report.charts.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {report.charts.map((chart) => (
-            <Card key={chart.title} title={chart.title} className={chart.type === "trend" ? "lg:col-span-2" : ""}>
-              <ReportChart chart={chart} />
-            </Card>
+    <Card title={chart.title}>
+      <ReportChart chart={chart} />
+    </Card>
+  );
+}
+
+function ReportCharts({ charts }) {
+  const trends = charts.filter((chart) => chart.type === "trend");
+  const others = charts.filter((chart) => chart.type !== "trend");
+  if (charts.length === 0) return null;
+  if (trends.length === 0 || others.length === 0) {
+    return (
+      <div className={`grid items-start gap-4 ${charts.length > 1 ? "lg:grid-cols-2" : ""}`}>
+        {charts.map((chart) => (
+          <ChartCard key={chart.title} chart={chart} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      {[trends, others].map((column, index) => (
+        <div key={index} className="min-w-0 space-y-4">
+          {column.map((chart) => (
+            <ChartCard key={chart.title} chart={chart} />
           ))}
         </div>
-      )}
+      ))}
+    </div>
+  );
+}
+
+function ReportBody({ report, loading }) {
+  return (
+    <div className={`space-y-4 ${loading ? "opacity-60" : ""}`}>
+      <StatGrid cards={report.summary.map((item) => ({ label: item.label, value: formatCell(item.value, item.type), hint: item.hint }))} />
+      <ReportCharts charts={report.charts} />
       {report.tables.map((table) => (
         <Card key={table.key} title={table.title} subtitle={`${table.rows.length} rows`} bodyClassName="">
           <DataTable
@@ -81,9 +107,9 @@ function ReportBody({ report, loading }) {
 
 function PlannedReports({ planned }) {
   return (
-    <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
       {planned.map((report) => (
-        <div key={report.key} className="rounded-lg border border-dashed border-slate-300 p-4">
+        <div key={report.key} className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900">{report.title} report</h3>
             <Badge>Planned</Badge>

@@ -107,7 +107,7 @@ function CourseFormModal({ course, departments, programs, onClose, onSaved }) {
                     aria-label={`Semester for ${program.code}`}
                     value={form.semesterNumbers[program.id] ?? ""}
                     onChange={(event) => setForm((current) => ({ ...current, semesterNumbers: { ...current.semesterNumbers, [program.id]: event.target.value } }))}
-                    className="h-8 rounded-md border border-slate-300 px-2 text-xs"
+                    className="control control-select h-9 shrink-0 px-2.5"
                   >
                     <option value="">Semester —</option>
                     {SEMESTER_NUMBERS.map((number) => (
@@ -195,7 +195,7 @@ function CourseCatalog() {
         }
       />
       <Card title="Courses" subtitle={`${data.total} found`} bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search by code or title" />
           <FilterSelect value={programId} onChange={filter(setProgramId)} allLabel="All programs" options={data.programs.map((program) => ({ value: program.id, label: program.code }))} />
           <FilterSelect value={status} onChange={filter(setStatus)} allLabel="All statuses" options={[{ value: "ACTIVE", label: "Active" }, { value: "INACTIVE", label: "Inactive" }]} />

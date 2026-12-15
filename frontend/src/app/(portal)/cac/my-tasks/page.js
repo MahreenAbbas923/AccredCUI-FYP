@@ -44,9 +44,9 @@ function MyTasks() {
   };
 
   const columns = [
-    { key: "course", header: "Course", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
+    { key: "course", header: "Course", className: "min-w-32", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
     { key: "task", header: "Task", render: (row) => <span className="whitespace-nowrap">{TASK_TYPE_LABELS[row.taskType]}</span> },
-    { key: "note", header: "CAC Head's note", render: (row) => <span className="line-clamp-2 max-w-xs text-xs text-slate-600">{row.note ?? "—"}</span> },
+    { key: "note", header: "CAC Head's note", render: (row) => <span className="line-clamp-2 max-w-32 text-xs text-slate-600">{row.note ?? "—"}</span> },
     {
       key: "deadline",
       header: "Deadline",
@@ -65,8 +65,8 @@ function MyTasks() {
       header: "",
       className: "text-right whitespace-nowrap",
       render: (row) => (
-        <div className="flex justify-end gap-2">
-          <Link href={`/cac/my-tasks/${row.id}`} className="inline-flex h-7 items-center rounded-md bg-brand px-2.5 text-xs font-medium text-white hover:bg-brand-dark">
+        <div className="ml-auto flex w-[7.75rem] flex-wrap justify-end gap-1.5 min-[1400px]:w-auto min-[1400px]:flex-nowrap">
+          <Link href={`/cac/my-tasks/${row.id}`} className="inline-flex h-7 items-center rounded-lg bg-gradient-to-b from-[#1D3F73] to-navy px-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:from-brand hover:to-brand">
             {row.taskType === "PREPARE_CDF" ? "Prepare CDF" : "Prepare CLOs"}
           </Link>
           <Button size="sm" variant="secondary" onClick={() => setModal({ type: "detail", taskId: row.id })}>
@@ -95,7 +95,7 @@ function MyTasks() {
       />
       <Card title="Tasks" bodyClassName="">
         <TaskTabs tabs={MEMBER_TABS} value={tab} counts={data.summary} onChange={filter(setTab)} />
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search by course code or title" />
           <FilterSelect value={semesterId} onChange={filter(setSemesterId)} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
         </div>

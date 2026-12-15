@@ -3,23 +3,23 @@
 import { useId, useState } from "react";
 import { Icon } from "./Icon";
 
-const CONTROL = "h-10 w-full rounded-md border bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:bg-slate-50 disabled:text-slate-500";
+const CONTROL = "control h-9 w-full px-3";
 
 function controlClass(error) {
-  return `${CONTROL} ${error ? "border-red-400" : "border-slate-300 focus:border-brand"}`;
+  return error ? `${CONTROL} control-error` : CONTROL;
 }
 
 export function Field({ label, required, hint, error, children, htmlFor }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       {label && (
-        <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-800">
+        <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
           {label}
           {required && " *"}
         </label>
       )}
       {children}
-      {error ? <p className="text-xs text-red-600">{error}</p> : hint && <p className="text-xs text-slate-500">{hint}</p>}
+      {error ? <p className="text-xs font-medium text-red-600">{error}</p> : hint && <p className="text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function SelectInput({ label, required, hint, error, options, placeholder
   const id = useId();
   return (
     <Field label={label} required={required} hint={hint} error={error} htmlFor={id}>
-      <select id={id} className={controlClass(error)} {...props}>
+      <select id={id} className={`${controlClass(error)} control-select`} {...props}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>
@@ -71,8 +71,8 @@ export function SelectInput({ label, required, hint, error, options, placeholder
 
 export function Checkbox({ label, ...props }) {
   return (
-    <label className="flex items-start gap-2 text-sm text-slate-700">
-      <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand" {...props} />
+    <label className="flex items-start gap-2.5 text-sm text-slate-700">
+      <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand focus:ring-brand" {...props} />
       <span>{label}</span>
     </label>
   );
@@ -80,7 +80,7 @@ export function Checkbox({ label, ...props }) {
 
 export function SearchInput({ value, onChange, placeholder }) {
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative w-full min-w-0 sm:w-auto sm:min-w-64 sm:flex-1">
       <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
         <Icon name="search" />
       </span>
@@ -91,7 +91,7 @@ export function SearchInput({ value, onChange, placeholder }) {
 
 export function FilterSelect({ value, onChange, options, allLabel }) {
   return (
-    <select value={value} onChange={(event) => onChange(event.target.value)} className={`${controlClass()} w-auto min-w-40`}>
+    <select value={value} onChange={(event) => onChange(event.target.value)} className={`${controlClass()} control-select min-w-32 flex-1 sm:!w-auto sm:max-w-52 sm:flex-none`}>
       <option value="">{allLabel}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>

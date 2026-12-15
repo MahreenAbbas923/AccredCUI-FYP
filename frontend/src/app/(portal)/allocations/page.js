@@ -142,9 +142,9 @@ function CourseAllocation() {
         ]}
       />
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card title="Sections" className="xl:col-span-2" bodyClassName="">
-          <div className="flex flex-wrap gap-3 px-5 py-4">
+      <div className="grid items-start gap-4 2xl:grid-cols-4">
+        <Card title="Sections" className="2xl:col-span-3" bodyClassName="">
+          <div className="filter-bar">
             <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search course, section or faculty member" />
             <FilterSelect value={semesterId} onChange={filter(setSemesterId)} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
             {data.programs.length > 1 && <FilterSelect value={programId} onChange={filter(setProgramId)} allLabel="All programs" options={data.programs.map((item) => ({ value: item.id, label: item.code }))} />}
@@ -163,12 +163,12 @@ function CourseAllocation() {
           {workloads.length === 0 ? (
             <EmptyState>No active faculty members.</EmptyState>
           ) : (
-            <ul className="space-y-3">
+            <ul className="grid gap-x-8 gap-y-2.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-1">
               {workloads.map((workload) => (
                 <li key={workload.userId} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0">
-                    <span className="block truncate font-medium text-slate-900">{workload.fullName}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block font-medium leading-[18px] text-slate-900">{workload.fullName}</span>
+                    <span className="block text-[11px] leading-4 text-slate-500">
                       {workload.sections} section{workload.sections === 1 ? "" : "s"} · {workload.remainingHours} CH free
                     </span>
                   </span>

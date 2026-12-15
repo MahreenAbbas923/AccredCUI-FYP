@@ -47,7 +47,7 @@ export function TaskDetailModal({ taskId, canManage, onClose, onChanged, onEdit,
       {!task ? (
         !error && <LoadingState />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {message && <Alert tone={message.tone}>{message.text}</Alert>}
           <dl className="grid gap-4 sm:grid-cols-3">
             <Detail label="Task">{TASK_TYPE_LABELS[task.taskType]}</Detail>
@@ -69,13 +69,13 @@ export function TaskDetailModal({ taskId, canManage, onClose, onChanged, onEdit,
             <Detail label="Completed">{task.completedAt ? formatDateTime(task.completedAt) : "—"}</Detail>
           </dl>
           {task.note && (
-            <div className="rounded-md bg-slate-50 p-3 text-sm">
+            <div className="rounded-lg bg-slate-50 p-3 text-sm">
               <p className="text-xs font-semibold text-slate-500">CAC Head note</p>
               <p className="mt-1 whitespace-pre-line text-slate-800">{task.note}</p>
             </div>
           )}
           {task.memberNote && (
-            <div className="rounded-md bg-brand-light p-3 text-sm">
+            <div className="rounded-lg bg-brand-light p-3 text-sm">
               <p className="text-xs font-semibold text-brand">Latest member note</p>
               <p className="mt-1 whitespace-pre-line text-slate-800">{task.memberNote}</p>
             </div>

@@ -127,7 +127,7 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
         {message && <Alert tone="error">{message}</Alert>}
 
         {offersExisting && (
-          <fieldset className="flex flex-wrap gap-5 rounded-md bg-slate-50 px-3 py-2.5 text-sm">
+          <fieldset className="flex flex-wrap gap-5 rounded-lg bg-slate-50 px-3 py-2.5 text-sm">
             {[
               ["existing", "Existing faculty member"],
               ["new", "New account"],

@@ -1,11 +1,11 @@
 const PROFILE_SECTION = { title: "Account", items: [{ href: "/profile", label: "Profile", icon: "user", permission: "profile.manage_own" }] };
 
 const DASHBOARD = { href: "/dashboard", label: "Dashboard", icon: "home" };
-const COURSES = { href: "/courses", label: "Courses", icon: "file", permission: "courses.view" };
+const COURSES = { href: "/courses", label: "Courses", icon: "book", permission: "courses.view" };
 const COURSE_CATALOG = { ...COURSES, label: "Course Catalog" };
 const ALLOCATIONS = { href: "/allocations", label: "Course Allocation", icon: "layers", permission: "allocations.view" };
 const FOCAL_COURSES = { href: "/focal-assignments", label: "Focal Person Courses", icon: "userCheck", permission: "roles.focal_person.manage" };
-const FOLDER_MONITORING = { href: "/folder-monitoring", label: "Folder Monitoring", icon: "chart", permission: "folders.monitor" };
+const FOLDER_MONITORING = { href: "/folder-monitoring", label: "Folder Monitoring", icon: "folder", permission: "folders.monitor" };
 const REPORTS = { href: "/reports", label: "Reports & Analytics", icon: "chart", permission: "reports.view" };
 const CAC_REPORT = { href: "/cac/reports", label: "CAC Report", icon: "chart", permission: "cac_reports.view" };
 
@@ -16,7 +16,7 @@ export const ROLE_NAVIGATION = {
       items: [
         DASHBOARD,
         { href: "/accounts/deans", label: "Manage Dean Accounts", icon: "users", permission: "accounts.dean.manage" },
-        { href: "/accounts/faculty", label: "Faculty Accounts", icon: "users", permission: "accounts.faculty.manage" },
+        { href: "/accounts/faculty", label: "Faculty Accounts", icon: "graduation", permission: "accounts.faculty.manage" },
         { href: "/passwords", label: "Manage User Passwords", icon: "shield", permission: "passwords.manage" },
       ],
     },
@@ -55,8 +55,8 @@ export const ROLE_NAVIGATION = {
       items: [
         DASHBOARD,
         { href: "/accounts/hods", label: "Manage HOD", icon: "userCheck", permission: "roles.hod.manage" },
-        { href: "/accounts/coordinators", label: "Manage Coordinators", icon: "layers", permission: "roles.coordinator.manage" },
-        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "search", permission: "roles.focal_person.manage" },
+        { href: "/accounts/coordinators", label: "Manage Coordinators", icon: "users", permission: "roles.coordinator.manage" },
+        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "user", permission: "roles.focal_person.manage" },
         { href: "/users", label: "Department Users", icon: "list", permission: "users.view.department" },
         COURSES,
         ALLOCATIONS,
@@ -71,8 +71,8 @@ export const ROLE_NAVIGATION = {
       title: "Department",
       items: [
         DASHBOARD,
-        { href: "/accounts/coordinators", label: "Manage Coordinators", icon: "layers", permission: "roles.coordinator.manage" },
-        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "search", permission: "roles.focal_person.manage" },
+        { href: "/accounts/coordinators", label: "Manage Coordinators", icon: "users", permission: "roles.coordinator.manage" },
+        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "user", permission: "roles.focal_person.manage" },
         { href: "/users", label: "Department Users", icon: "list", permission: "users.view.department" },
         COURSE_CATALOG,
         ALLOCATIONS,
@@ -106,8 +106,8 @@ export const ROLE_NAVIGATION = {
       title: "Program",
       items: [
         DASHBOARD,
-        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "search", permission: "roles.focal_person.manage" },
-        { href: "/accounts/faculty", label: "Manage Faculty", icon: "users", permission: "accounts.faculty.manage" },
+        { href: "/accounts/focal-persons", label: "Manage Focal Persons", icon: "user", permission: "roles.focal_person.manage" },
+        { href: "/accounts/faculty", label: "Manage Faculty", icon: "graduation", permission: "accounts.faculty.manage" },
         { href: "/users", label: "Department Users", icon: "list", permission: "users.view.department" },
         COURSE_CATALOG,
         { ...ALLOCATIONS, permission: "allocations.manage" },
@@ -122,10 +122,10 @@ export const ROLE_NAVIGATION = {
       title: "Evaluation",
       items: [
         DASHBOARD,
-        { href: "/accounts/faculty", label: "Manage Faculty", icon: "users", permission: "accounts.faculty.manage" },
+        { href: "/accounts/faculty", label: "Manage Faculty", icon: "graduation", permission: "accounts.faculty.manage" },
         { href: "/users", label: "Department Users", icon: "list", permission: "users.view.department" },
         COURSES,
-        { href: "/assigned-folders", label: "Assigned Folders", icon: "clipboard", permission: "folders.view_assigned" },
+        { href: "/assigned-folders", label: "Assigned Folders", icon: "folder", permission: "folders.view_assigned" },
       ],
     },
   ],
@@ -134,8 +134,8 @@ export const ROLE_NAVIGATION = {
       title: "Teaching",
       items: [
         DASHBOARD,
-        { href: "/my-courses", label: "My Courses", icon: "file", permission: "allocations.view_own" },
-        { href: "/folders", label: "My Course Folders", icon: "layers", permission: "folders.manage_own" },
+        { href: "/my-courses", label: "My Courses", icon: "book", permission: "allocations.view_own" },
+        { href: "/folders", label: "My Course Folders", icon: "folder", permission: "folders.manage_own" },
       ],
     },
   ],

@@ -18,7 +18,7 @@ export function BrandMark({ size = 44 }) {
   ) : (
     <span
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center rounded-full border-2 border-white/80 bg-white text-xs font-bold tracking-tight text-brand"
+      className="flex shrink-0 items-center justify-center rounded-full border-2 border-white/80 bg-white text-xs font-bold tracking-tight text-navy"
     >
       CUI
     </span>

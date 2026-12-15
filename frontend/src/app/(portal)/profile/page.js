@@ -17,9 +17,9 @@ import { useSession } from "../../../lib/session-context";
 
 function DetailRow({ label, value }) {
   return (
-    <div className="flex justify-between gap-4 py-2 text-sm">
+    <div className="flex justify-between gap-4 py-2 text-sm first:pt-0 last:pb-0">
       <dt className="text-slate-500">{label}</dt>
-      <dd className="text-right font-medium text-slate-900">{value}</dd>
+      <dd className="min-w-0 break-words text-right font-medium text-slate-900">{value}</dd>
     </div>
   );
 }
@@ -112,7 +112,7 @@ function Profile() {
   return (
     <>
       <PageHeader title="Profile" subtitle="Your account details, roles and password." />
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid items-start gap-4 xl:grid-cols-3">
         <Card title="Account details">
           <dl className="divide-y divide-slate-100">
             <DetailRow label="Name" value={user.fullName} />
@@ -127,11 +127,11 @@ function Profile() {
             <DetailRow label="Password changed" value={formatDateTime(user.passwordChangedAt)} />
           </dl>
         </Card>
-        <div className="space-y-6 xl:col-span-2">
+        <div className="space-y-4 xl:col-span-2">
           <Card title="Roles" bodyClassName="">
             <ul className="divide-y divide-slate-100">
               {assignments.map((assignment) => (
-                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
                   <div className="flex items-center gap-2">
                     <Badge tone="blue">{assignment.roleName}</Badge>
                     <span className="text-slate-700">{assignment.scope?.name ?? "COMSATS University Islamabad"}</span>
@@ -144,7 +144,7 @@ function Profile() {
               ))}
             </ul>
           </Card>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <ProfileForm
               user={user}
               onSaved={() => {

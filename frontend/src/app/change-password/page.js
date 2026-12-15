@@ -44,9 +44,9 @@ export default function ChangePasswordPage() {
 
   return (
     <AuthLayout>
-      <h2 className="text-2xl font-semibold text-slate-900">Reset password</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-slate-900">Reset password</h2>
       <p className="mt-1 text-sm text-slate-500">Choose a strong password for your institutional account.</p>
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
         {message && !Object.keys(errors).length && <Alert tone="error">{message}</Alert>}
         <PasswordInput label="New password" required autoComplete="new-password" value={form.newPassword} onChange={update("newPassword")} error={errors.newPassword} />
         <PasswordInput
@@ -61,7 +61,7 @@ export default function ChangePasswordPage() {
         <Button type="submit" size="lg" className="w-full" loading={submitting}>
           Reset password
         </Button>
-        <button type="button" onClick={backToSignIn} className="text-sm text-brand-accent hover:underline">
+        <button type="button" onClick={backToSignIn} className="text-sm font-medium text-brand hover:underline">
           Back to sign in
         </button>
       </form>

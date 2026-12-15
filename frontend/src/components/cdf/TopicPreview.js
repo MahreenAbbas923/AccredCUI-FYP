@@ -45,10 +45,10 @@ export function TopicPreview({ result }) {
           {warning}
         </p>
       ))}
-      <div className="overflow-x-auto rounded-md border border-slate-200">
+      <div className="table-box">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr className="table-head">
               {["Topic and source", "Decision", "Score", "Relevance", "Prereq. compatibility", "Coverage", "Redundancy", "Reason"].map((header) => (
                 <th key={header} className="px-3 py-2">
                   {header}

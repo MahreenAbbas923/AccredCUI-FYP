@@ -60,7 +60,7 @@ export function ReviewPanel({ data, busy, onAction }) {
       ) : (
         <ul className="space-y-2">
           {comments.map((comment) => (
-            <li key={comment.id} className="rounded-md border border-slate-200 px-3 py-2 text-sm">
+            <li key={comment.id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={ACTION_TONES[comment.action]}>{ACTION_LABELS[comment.action]}</Badge>
                 <span className="font-medium">{comment.author.fullName}</span>
@@ -75,10 +75,10 @@ export function ReviewPanel({ data, busy, onAction }) {
       )}
 
       <SectionTitle>Version history</SectionTitle>
-      <div className="overflow-x-auto rounded-md border border-slate-200">
+      <div className="table-box">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr className="table-head">
               {["Version", "Status", "Source", "Created", "Submitted", "Reviewed", ""].map((header) => (
                 <th key={header} className="px-3 py-2">
                   {header}

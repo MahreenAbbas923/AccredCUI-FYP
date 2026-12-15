@@ -43,7 +43,7 @@ function PasswordManagement() {
   if (!data) return error ? <ErrorState error={error} /> : <LoadingState />;
 
   const columns = [
-    { key: "user", header: "User", render: (row) => <PersonCell name={row.fullName} detail={row.email} /> },
+    { key: "user", header: "User", render: (row) => <PersonCell avatar name={row.fullName} detail={row.email} /> },
     { key: "role", header: "Role", render: (row) => row.primaryRole?.roleName ?? "—" },
     { key: "unit", header: "Department / Faculty", render: (row) => row.primaryRole?.scope?.name ?? "—" },
     { key: "state", header: "Password", render: (row) => <StatusBadge status={row.passwordState} /> },
@@ -73,7 +73,7 @@ function PasswordManagement() {
       />
       {notice && <Alert tone="success">{notice}</Alert>}
       <Card title="User list" bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search by name or email" />
           <FilterSelect value={role} onChange={filter(setRole)} allLabel="All roles" options={data.roles.map((item) => ({ value: item.code, label: item.name }))} />
           <FilterSelect value={state} onChange={filter(setState)} allLabel="All password states" options={STATE_FILTERS} />

@@ -21,7 +21,7 @@ export function TemporaryPasswordModal({ fullName, email, password, onClose }) {
           expires in 72 hours and must be changed at first sign-in.
         </p>
         <div className="flex items-center gap-2">
-          <code className="flex-1 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-base tracking-wide text-slate-900">{password}</code>
+          <code className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-base tracking-wide text-slate-900">{password}</code>
           <Button variant="secondary" icon={copied ? "check" : "copy"} onClick={copy}>
             {copied ? "Copied" : "Copy"}
           </Button>

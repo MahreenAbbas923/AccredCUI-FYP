@@ -21,7 +21,7 @@ function summarizeChanges(values) {
 
 const COLUMNS = [
   { key: "time", header: "Time", render: (row) => <span className="whitespace-nowrap text-xs">{formatDateTime(row.createdAt)}</span> },
-  { key: "actor", header: "User", render: (row) => (row.actor ? <PersonCell name={row.actor.fullName} detail={row.actor.email} /> : <span className="text-slate-500">System / unknown</span>) },
+  { key: "actor", header: "User", render: (row) => (row.actor ? <PersonCell avatar name={row.actor.fullName} detail={row.actor.email} /> : <span className="text-slate-500">System / unknown</span>) },
   { key: "action", header: "Action", render: (row) => <span className="font-medium text-slate-900">{humanize(row.action)}</span> },
   { key: "entity", header: "Record", render: (row) => humanize(row.entityType) },
   {
@@ -51,7 +51,7 @@ function AuditLogList() {
     <>
       <PageHeader title="Audit Logs" subtitle="Sign-ins, account changes, role assignments, password resets and permission changes." />
       <Card title="Activity" subtitle={`${data.total} entries`} bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput
             value={search}
             onChange={(value) => {

@@ -43,7 +43,7 @@ export function ExplanationPanel({ aiResult, report }) {
       <SectionTitle>Content by source</SectionTitle>
       <div className="grid gap-3 md:grid-cols-2">
         {groups.map((group) => (
-          <div key={group.key} className="rounded-md border border-slate-200 p-3">
+          <div key={group.key} className="rounded-lg border border-slate-200 p-3">
             <div className="mb-2 flex items-center justify-between">
               <ProvenanceBadge classification={group.key} />
               <span className="text-xs text-slate-500">{group.items.length}</span>
@@ -64,10 +64,10 @@ export function ExplanationPanel({ aiResult, report }) {
       {included.length > 0 && (
         <>
           <SectionTitle>Recommended topics and their scores</SectionTitle>
-          <div className="overflow-x-auto rounded-md border border-slate-200">
+          <div className="table-box">
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="table-head">
                   {["Topic", "Type", "Relevance", "Prerequisite compatibility", "Coverage", "Redundancy", "Source"].map((header) => (
                     <th key={header} className="px-3 py-2">
                       {header}
@@ -136,11 +136,11 @@ export function ExplanationPanel({ aiResult, report }) {
       {evidence.length === 0 ? (
         <EmptyState>No evidence recorded.</EmptyState>
       ) : (
-        <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {evidence.map((item) => (
             <li key={item.id} className="space-y-1 px-3 py-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-brand-accent">{item.id}</span>
+                <span className="font-mono text-xs font-semibold text-brand">{item.id}</span>
                 <Badge tone="gray">{KIND_LABELS[item.kind] ?? item.kind}</Badge>
                 {cited.has(item.id) && <Badge tone="green">Cited in draft</Badge>}
                 <span className="text-xs text-slate-500">{(item.sources ?? []).map(sourceText).join("; ")}</span>

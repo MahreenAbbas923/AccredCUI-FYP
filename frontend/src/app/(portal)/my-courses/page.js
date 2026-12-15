@@ -35,10 +35,7 @@ function MyCourses() {
           { label: "Semester load", value: `${workload.totalHours}/${workload.maxCreditHours} CH`, hint: `${workload.maxCreditHours - workload.totalHours} CH below the limit` },
         ]}
       />
-      <Card title="Allocated sections" bodyClassName="">
-        <div className="px-5 py-4">
-          <FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
-        </div>
+      <Card title="Allocated sections" bodyClassName="" actions={<FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />}>
         <DataTable columns={COLUMNS} rows={data.items} loading={loading} emptyMessage="No courses are allocated to you for this semester." />
       </Card>
     </>

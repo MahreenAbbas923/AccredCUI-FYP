@@ -7,7 +7,7 @@ const RULES = [
 
 export function PasswordRules({ password = "" }) {
   return (
-    <div className="rounded-md bg-slate-50 p-4">
+    <div className="rounded-lg bg-slate-50 p-4">
       <p className="text-xs font-semibold text-slate-800">Password requirements</p>
       <ul className="mt-2 space-y-1 text-xs">
         {RULES.map((rule) => {

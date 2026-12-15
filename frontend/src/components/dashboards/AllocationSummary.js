@@ -2,6 +2,7 @@ import Link from "next/link";
 import { WorkloadBar } from "../allocation/AllocationBadges";
 import { Card } from "../ui/Card";
 import { DataTable, PersonCell } from "../ui/DataTable";
+import { Donut } from "../ui/visuals";
 import { MetricList } from "./DashboardParts";
 
 export function AllocationSummary({ allocation }) {
@@ -16,7 +17,7 @@ export function AllocationSummary({ allocation }) {
         actions={
           <span className="flex items-center gap-3">
             <WorkloadBar hours={allocation.workload.totalHours} max={allocation.workload.maxCreditHours} />
-            <Link href="/my-courses" className="text-xs text-brand-accent hover:underline">
+            <Link href="/my-courses" className="card-link">
               Details
             </Link>
           </span>
@@ -27,7 +28,7 @@ export function AllocationSummary({ allocation }) {
           emptyMessage="No courses are allocated to you this semester."
           columns={[
             { key: "course", header: "Course", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
-            { key: "section", header: "Section", render: (row) => row.label },
+            { key: "section", header: "Section", className: "whitespace-nowrap", render: (row) => row.label },
             { key: "credit", header: "CH", render: (row) => row.course.creditHours },
           ]}
         />
@@ -37,17 +38,26 @@ export function AllocationSummary({ allocation }) {
 
   const { summary } = allocation;
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card
         title="Course allocation"
         subtitle={allocation.semester}
-        bodyClassName=""
+        bodyClassName="flex flex-wrap items-center pl-4"
         actions={
-          <Link href="/allocations" className="text-xs text-brand-accent hover:underline">
+          <Link href="/allocations" className="card-link">
             Open
           </Link>
         }
       >
+        <Donut
+          segments={[
+            { key: "allocated", value: summary.allocated, stroke: "stroke-brand" },
+            { key: "unallocated", value: summary.unallocated, stroke: "stroke-amber-400" },
+          ]}
+          label={summary.total ? `${Math.round((summary.allocated / summary.total) * 100)}%` : "–"}
+          caption="allocated"
+          size={116}
+        />
         <MetricList
           items={[
             { label: "Sections", value: summary.total, hint: `${summary.allocated} allocated` },
@@ -63,7 +73,7 @@ export function AllocationSummary({ allocation }) {
           emptyMessage="Every section has a faculty member."
           columns={[
             { key: "course", header: "Course", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
-            { key: "section", header: "Section", render: (row) => row.label },
+            { key: "section", header: "Section", className: "whitespace-nowrap", render: (row) => row.label },
             { key: "credit", header: "CH", render: (row) => row.course.creditHours },
           ]}
         />

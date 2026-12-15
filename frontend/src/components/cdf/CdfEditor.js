@@ -16,7 +16,7 @@ function ListInput({ values, parse, onCommit, disabled, placeholder }) {
       placeholder={placeholder}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => onCommit(parse(text))}
-      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
     />
   );
 }
@@ -32,7 +32,7 @@ function renumberClos(content, clos) {
 
 function EvidenceTags({ ids }) {
   if (!ids?.length) return <span className="text-[11px] text-slate-400">no evidence</span>;
-  return <span className="text-[11px] font-medium text-brand-accent">{ids.join(", ")}</span>;
+  return <span className="text-[11px] font-medium text-brand">{ids.join(", ")}</span>;
 }
 
 function provenanceOf(provenance, type, id) {
@@ -65,9 +65,9 @@ export function CdfEditor({ content, editable, onChange, newCourse, provenance, 
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <SectionTitle>Course information</SectionTitle>
-      <div className="grid gap-x-6 gap-y-2 rounded-md border border-slate-200 p-4 text-sm sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-2.5 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm sm:grid-cols-3 xl:grid-cols-6">
         <Info label="Course code" value={info.code_status && info.code === "TO BE ASSIGNED" ? "To be assigned by the department" : info.code} />
         <Info label="Course title" value={editable && newCourse ? <CellInput value={info.title} onChange={(title) => setInfo({ title })} /> : info.title} />
         <Info label="Credit hours" value={info.credit_hours?.raw ?? "—"} />
@@ -274,10 +274,10 @@ function Info({ label, value, warn }) {
 
 function Table({ headers, children }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200">
+    <div className="table-box">
       <table className="min-w-full text-sm">
         <thead>
-          <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr className="table-head">
             {headers.map((header, index) => (
               <th key={index} className="px-3 py-2">
                 {header}
@@ -293,7 +293,7 @@ function Table({ headers, children }) {
 
 function RemoveButton({ onClick }) {
   return (
-    <button type="button" onClick={onClick} className="text-xs text-red-600 hover:underline" aria-label="Remove">
+    <button type="button" onClick={onClick} className="text-xs font-medium text-red-600 hover:underline" aria-label="Remove">
       Remove
     </button>
   );

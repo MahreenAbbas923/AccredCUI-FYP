@@ -40,7 +40,7 @@ function FolderMonitoring() {
       />
       {notice && <Alert tone="success">{notice}</Alert>}
       <Card title="Course folders" bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={filters.q} onChange={setFilter("q")} placeholder="Search by course, section or teacher" />
           <FilterSelect value={filters.semesterId} onChange={setFilter("semesterId")} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
           <FilterSelect value={filters.programId} onChange={setFilter("programId")} allLabel="All programs" options={data.programs.map((item) => ({ value: item.id, label: item.code }))} />

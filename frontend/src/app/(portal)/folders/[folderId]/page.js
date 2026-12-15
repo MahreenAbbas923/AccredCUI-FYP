@@ -29,7 +29,7 @@ function MissingItems({ missing }) {
   if (missing.length === 0) return <p className="text-sm text-emerald-700">Every required item is uploaded.</p>;
   return (
     <div>
-      <button type="button" onClick={() => setOpen(!open)} className="text-sm font-medium text-brand-accent hover:underline">
+      <button type="button" onClick={() => setOpen(!open)} className="text-sm font-medium text-brand hover:underline">
         {open ? "Hide" : "Show"} {missing.length} missing items
       </button>
       {open && (
@@ -46,7 +46,7 @@ function MissingItems({ missing }) {
 function AssessmentCard({ folderId, assessment, canEdit, setUpload, setRemoval, onError }) {
   const total = assessment.totalMarks;
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
+    <div className="min-w-0 rounded-xl border border-slate-200 px-3.5 pb-1 pt-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">{assessment.label}</h3>
@@ -56,7 +56,7 @@ function AssessmentCard({ folderId, assessment, canEdit, setUpload, setRemoval, 
           {[assessment.file, ...assessment.samples.map((sample) => sample.file)].filter(Boolean).length}/4
         </Badge>
       </div>
-      <div className="mt-2 divide-y divide-slate-100">
+      <div className="mt-1.5 divide-y divide-slate-100">
         <FileRow
           label="Question paper"
           file={assessment.file}
@@ -161,7 +161,7 @@ function FolderWorkspace() {
         subtitle={`${section.label} · ${section.semester} · ${section.teacher?.fullName ?? "No teacher"}`}
         actions={
           <>
-            <Link href={backHref} className="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <Link href={backHref} className="inline-flex h-9 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-navy">
               Back
             </Link>
             {access.canRequestEvidence && folder.status === "DRAFT" && progress.missing.length > 0 && (
@@ -189,35 +189,65 @@ function FolderWorkspace() {
       {!canEdit && access.role === "OWNER" && <Alert tone="info">This folder has been submitted and can no longer be changed.</Alert>}
       {access.role !== "OWNER" && <Alert tone="info">You are viewing this folder read-only. Only the course teacher can upload or change files.</Alert>}
 
-      <Card title="Folder completion" subtitle="Updated automatically as files are uploaded">
-        <div className="space-y-3">
-          <ProgressBar percent={progress.percent} wide />
-          <MissingItems missing={progress.missing} />
-          {access.canSubmit && progress.percent < 100 && <p className="text-xs text-slate-500">You can submit the folder once it reaches 100%.</p>}
-        </div>
-      </Card>
 
-      <Card title="Course documents" subtitle="CDF, CLO document and course outline">
-        <div className="divide-y divide-slate-100">
-          {data.documents.map((document) => {
-            const path = `/folders/${folder.id}/documents/${document.documentType}`;
-            return (
-              <FileRow
-                key={document.documentType}
-                label={document.label}
-                file={document.file}
-                canEdit={canEdit}
-                onError={showError}
-                onUpload={() => setUpload({ title: `${document.file ? "Replace" : "Upload"} ${document.label}`, kind: "document", current: document, path })}
-                onDelete={() => setRemoval({ title: `Delete ${document.label}`, message: `${document.file.name} will be deleted permanently.`, path })}
-              />
-            );
-          })}
+      <div className="grid items-start gap-4 lg:grid-cols-5">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          <Card title="Folder completion" subtitle="Updated automatically as files are uploaded">
+            <div className="space-y-3">
+              <ProgressBar percent={progress.percent} wide />
+              <MissingItems missing={progress.missing} />
+              {access.canSubmit && progress.percent < 100 && <p className="text-xs text-slate-500">You can submit the folder once it reaches 100%.</p>}
+            </div>
+          </Card>
+          <Card title="Reminders and evidence requests" bodyClassName="">
+            {data.reminders.length === 0 ? (
+              <EmptyState>No reminders yet.</EmptyState>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {data.reminders.map((reminder) => (
+                  <li key={reminder.id} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={reminder.type === "EVIDENCE_REQUEST" ? "amber" : "blue"}>{reminder.type === "EVIDENCE_REQUEST" ? "Evidence request" : "Automatic reminder"}</Badge>
+                      <span className="text-xs text-slate-500">
+                        {reminder.sentBy} · {formatDateTime(reminder.sentAt)}
+                      </span>
+                    </div>
+                    {reminder.message && <p className="mt-1.5 text-sm text-slate-700">{reminder.message}</p>}
+                    {Array.isArray(reminder.missingItems) && reminder.missingItems.length > 0 && (
+                      <p className="mt-1 text-xs text-slate-500">
+                        {reminder.missingItems.length} items were missing: {reminder.missingItems.slice(0, 4).join(", ")}
+                        {reminder.missingItems.length > 4 ? "…" : ""}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </div>
-      </Card>
+        <Card className="lg:col-span-3" title="Course documents" subtitle="CDF, CLO document and course outline">
+          <div className="divide-y divide-slate-100">
+            {data.documents.map((document) => {
+              const path = `/folders/${folder.id}/documents/${document.documentType}`;
+              return (
+                <FileRow
+                  key={document.documentType}
+                  label={document.label}
+                  file={document.file}
+                  canEdit={canEdit}
+                  onError={showError}
+                  onUpload={() => setUpload({ title: `${document.file ? "Replace" : "Upload"} ${document.label}`, kind: "document", current: document, path })}
+                  onDelete={() => setRemoval({ title: `Delete ${document.label}`, message: `${document.file.name} will be deleted permanently.`, path })}
+                />
+              );
+            })}
+          </div>
+        </Card>
+
+      </div>
 
       <Card title="Assessments" subtitle="Four quizzes, four assignments, midterm and final, each with best, average and worst samples">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
           {data.assessments.map((assessment) => (
             <AssessmentCard
               key={`${assessment.assessmentType}-${assessment.sequenceNumber}`}
@@ -232,31 +262,6 @@ function FolderWorkspace() {
         </div>
       </Card>
 
-      <Card title="Reminders and evidence requests" bodyClassName="">
-        {data.reminders.length === 0 ? (
-          <EmptyState>No reminders yet.</EmptyState>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {data.reminders.map((reminder) => (
-              <li key={reminder.id} className="px-5 py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={reminder.type === "EVIDENCE_REQUEST" ? "amber" : "blue"}>{reminder.type === "EVIDENCE_REQUEST" ? "Evidence request" : "Automatic reminder"}</Badge>
-                  <span className="text-xs text-slate-500">
-                    {reminder.sentBy} · {formatDateTime(reminder.sentAt)}
-                  </span>
-                </div>
-                {reminder.message && <p className="mt-1.5 text-sm text-slate-700">{reminder.message}</p>}
-                {Array.isArray(reminder.missingItems) && reminder.missingItems.length > 0 && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    {reminder.missingItems.length} items were missing: {reminder.missingItems.slice(0, 4).join(", ")}
-                    {reminder.missingItems.length > 4 ? "…" : ""}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       {upload && (
         <UploadModal

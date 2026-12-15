@@ -1,18 +1,18 @@
 import { Icon } from "./Icon";
 
 const TONES = {
-  info: { box: "bg-brand-light text-brand", icon: "info" },
-  error: { box: "bg-red-50 text-red-700", icon: "alert" },
-  warning: { box: "bg-amber-50 text-amber-800", icon: "alert" },
-  success: { box: "bg-emerald-50 text-emerald-700", icon: "check" },
+  info: { box: "border-blue-200 bg-brand-light text-navy", icon: "info", iconColor: "text-brand" },
+  error: { box: "border-red-200 bg-red-50 text-red-800", icon: "alert", iconColor: "text-red-600" },
+  warning: { box: "border-amber-200 bg-amber-50 text-amber-900", icon: "alert", iconColor: "text-amber-600" },
+  success: { box: "border-emerald-200 bg-emerald-50 text-emerald-800", icon: "check", iconColor: "text-emerald-600" },
 };
 
 export function Alert({ tone = "info", children }) {
-  const { box, icon } = TONES[tone];
+  const { box, icon, iconColor } = TONES[tone];
   return (
-    <div className={`flex gap-2 rounded-md px-3 py-2.5 text-sm ${box}`}>
-      <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
-      <div>{children}</div>
+    <div className={`flex gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm leading-relaxed ${box}`}>
+      <Icon name={icon} className={`mt-1 h-4 w-4 shrink-0 ${iconColor}`} />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

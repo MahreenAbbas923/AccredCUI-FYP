@@ -145,7 +145,7 @@ function GeneratePanel({ data, onCreated }) {
                   key={value}
                   type="button"
                   onClick={() => setMode(value)}
-                  className={`rounded-lg border p-3 text-left ${mode === value ? "border-brand bg-brand-light" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                  className={`rounded-lg border p-4 text-left transition-colors ${mode === value ? "border-brand bg-brand-light ring-1 ring-brand" : "border-slate-200 bg-white hover:border-slate-300"}`}
                 >
                   <p className="text-sm font-semibold text-slate-900">{GENERATION_MODES[value].label}</p>
                   <p className="mt-1 text-xs text-slate-600">{GENERATION_MODES[value].help}</p>
@@ -297,7 +297,7 @@ function DocumentWorkspace({ detail, onDetail, tab, setTab, notice, setNotice })
 
   return (
     <Card bodyClassName="">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold text-slate-900">
             {KIND_LABELS[document.kind]} · {document.program.code}
@@ -334,7 +334,7 @@ function DocumentWorkspace({ detail, onDetail, tab, setTab, notice, setNotice })
           </Button>
         </div>
       </div>
-      <div className="space-y-3 px-5 pt-4">
+      <div className="space-y-3 px-4 pt-4">
         <DraftNotice status={current.status} />
         {current.aiResult?.mock && <Alert tone="warning">This version came from mock mode (replayed content), not a new Gemini generation.</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
@@ -373,7 +373,7 @@ export function TaskWorkspace({ taskId, backHref, backLabel }) {
         title={`${TASK_TYPE_LABELS[task.taskType]} · ${task.course.code}`}
         subtitle={`${task.course.title} · AI-assisted CLO/CDF preparation`}
         actions={
-          <Link href={backHref} className="text-sm text-brand-accent hover:underline">
+          <Link href={backHref} className="inline-flex h-9 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-navy">
             {backLabel}
           </Link>
         }

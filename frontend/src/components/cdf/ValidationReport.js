@@ -65,7 +65,7 @@ export function ValidationReport({ report, fresh, canValidate, validating, onVal
       <p className="text-xs text-slate-500">
         {report.note} Deterministic checks test facts in the draft; heuristic checks use verb lists or similarity estimates and can be wrong. Similarity values are estimates, not academic accuracy.
       </p>
-      <div className="rounded-md border border-slate-200">
+      <div className="overflow-hidden rounded-lg border border-slate-200">
         <Tabs
           value={filter}
           onChange={setFilter}

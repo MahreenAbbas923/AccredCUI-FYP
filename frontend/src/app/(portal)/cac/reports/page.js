@@ -22,10 +22,10 @@ function RateBar({ value }) {
   const tone = value === null ? "bg-slate-200" : value >= 75 ? "bg-emerald-500" : value >= 60 ? "bg-amber-500" : "bg-red-500";
   return (
     <div className="flex items-center gap-2">
-      <span className="h-2 w-20 rounded-full bg-slate-100">
-        <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${value ?? 0}%` }} />
+      <span className="track h-[7px] w-20">
+        <span className={`fill ${tone}`} style={{ width: `${value ?? 0}%` }} />
       </span>
-      <span className="text-xs font-medium">{rate(value)}</span>
+      <span className="text-xs font-semibold tabular-nums">{rate(value)}</span>
     </div>
   );
 }
@@ -53,16 +53,17 @@ function CacReport() {
         title="CAC Task Progress Report"
         subtitle={`${data.semester.name} · generated ${formatDateTime(data.generatedAt)}`}
         actions={
+          <>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
+              {data.departments.length > 1 && <FilterSelect value={departmentId} onChange={setDepartmentId} allLabel="All departments" options={data.departments.map((item) => ({ value: item.id, label: item.name }))} />}
+            </div>
           <Button variant="secondary" icon="file" onClick={() => window.print()} className="print:hidden">
             Export as PDF
           </Button>
+          </>
         }
       />
-      <div className="flex flex-wrap gap-3 print:hidden">
-        <FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
-        {data.departments.length > 1 && <FilterSelect value={departmentId} onChange={setDepartmentId} allLabel="All departments" options={data.departments.map((item) => ({ value: item.id, label: item.name }))} />}
-      </div>
-
       <StatGrid
         cards={[
           { label: "Tasks assigned", value: totals.all, hint: `${totals.open} open` },
@@ -72,7 +73,7 @@ function CacReport() {
         ]}
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Tasks completed per week" subtitle="last 8 weeks">
           <WeeklyDoneChart weeks={data.weekly} />
         </Card>

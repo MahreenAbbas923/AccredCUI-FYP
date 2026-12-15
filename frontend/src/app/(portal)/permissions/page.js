@@ -10,6 +10,13 @@ import { ErrorState, LoadingState } from "../../../components/ui/States";
 import { apiRequest, useApiData } from "../../../lib/api";
 import { useSession } from "../../../lib/session-context";
 
+// Small permission groups share a row; larger ones use the full width.
+const MODULE_SPANS = {
+  1: { box: "", grid: "" },
+  2: { box: "xl:col-span-2", grid: "sm:grid-cols-2" },
+  3: { box: "xl:col-span-3", grid: "sm:grid-cols-2 xl:grid-cols-3" },
+};
+
 function RolePermissionsEditor({ matrix, roleCode, onSaved }) {
   const [selected, setSelected] = useState(() => new Set(matrix.grants[roleCode]));
   const [message, setMessage] = useState(null);
@@ -50,32 +57,37 @@ function RolePermissionsEditor({ matrix, roleCode, onSaved }) {
         </Button>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-3">
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
-        {modules.map((module) => (
-          <div key={module}>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{module}</p>
-            <div className="grid gap-2 md:grid-cols-2">
-              {matrix.permissions
-                .filter((permission) => permission.module === module)
-                .map((permission) => (
-                  <label key={permission.code} className="flex gap-3 rounded-md border border-slate-200 px-3 py-2.5 text-sm hover:bg-slate-50">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
-                      checked={selected.has(permission.code)}
-                      disabled={isLocked(permission.code)}
-                      onChange={() => toggle(permission.code)}
-                    />
-                    <span>
-                      <span className="block font-medium text-slate-900">{permission.description}</span>
-                      <span className="block font-mono text-xs text-slate-500">{permission.code}</span>
-                    </span>
-                  </label>
-                ))}
+        <div className="grid grid-flow-row-dense items-start gap-x-2 gap-y-4 xl:grid-cols-3">
+          {modules.map((module) => {
+            const span = MODULE_SPANS[Math.min(3, matrix.permissions.filter((permission) => permission.module === module).length)];
+            return (
+            <div key={module} className={span.box}>
+              <p className="text-[11px] font-bold uppercase leading-5 tracking-wider text-brand">{module}</p>
+              <div className={`mt-1 grid gap-2 ${span.grid}`}>
+                {matrix.permissions
+                  .filter((permission) => permission.module === module)
+                  .map((permission) => (
+                    <label key={permission.code} className="flex cursor-pointer gap-2.5 rounded-lg border border-slate-200 px-3 py-2 has-[:checked]:border-brand/30 has-[:checked]:bg-brand-light/50 text-sm transition-colors hover:border-brand/40 hover:bg-brand-light/40">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand focus:ring-brand"
+                        checked={selected.has(permission.code)}
+                        disabled={isLocked(permission.code)}
+                        onChange={() => toggle(permission.code)}
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-medium leading-[18px] text-slate-900">{permission.description}</span>
+                        <span className="mt-0.5 block break-all font-mono text-[11px] text-slate-500">{permission.code}</span>
+                      </span>
+                    </label>
+                  ))}
+              </div>
             </div>
-          </div>
-        ))}
+            );
+          })}
+        </div>
       </div>
     </Card>
   );
@@ -97,7 +109,7 @@ function PermissionMatrix() {
             key={role.code}
             type="button"
             onClick={() => setRoleCode(role.code)}
-            className={`rounded-md border px-3 py-1.5 text-sm ${role.code === roleCode ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`h-8 rounded-full border px-3.5 text-sm font-medium transition-colors ${role.code === roleCode ? "border-brand bg-brand text-white shadow-sm" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
           >
             {role.name}
           </button>

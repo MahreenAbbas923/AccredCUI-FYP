@@ -40,7 +40,7 @@ function summaryCards(summary, policy, page) {
 
 function tableColumns(policy, page, { onEdit, onRemove, onToggleStatus, togglingId }) {
   return [
-    { key: "person", header: policy.label, render: (row) => <PersonCell name={row.user.fullName} detail={row.user.employeeId} /> },
+    { key: "person", header: policy.label, render: (row) => <PersonCell avatar name={row.user.fullName} detail={row.user.employeeId} /> },
     { key: "scope", header: page.scopeLabel, render: (row) => (row.scope?.code && policy.scopeType === "PROGRAM" ? row.scope.code : row.scope?.name) },
     ...(policy.facultyProfile
       ? [
@@ -128,7 +128,7 @@ export function ManagedRolePage({ roleKey }) {
       <StatGrid cards={summaryCards(list.data.summary, policy, page)} />
 
       <Card title={page.listTitle} bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={search} onChange={resetPage(setSearch)} placeholder={`Search by name, ID or ${page.scopeLabel.toLowerCase()}`} />
           {scopes.length > 1 && (
             <FilterSelect
@@ -141,7 +141,7 @@ export function ManagedRolePage({ roleKey }) {
           <FilterSelect value={status} onChange={resetPage(setStatus)} allLabel="All statuses" options={STATUS_FILTERS} />
         </div>
         {(list.error || actionError) && (
-          <div className="px-5 pb-4">
+          <div className="px-4 pb-4">
             <ErrorState error={list.error ?? actionError} />
           </div>
         )}

@@ -60,10 +60,10 @@ export function ComparisonView({ comparison, originalLabel }) {
 
 function CompareTable({ rows, render, label }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200">
+    <div className="table-box">
       <table className="min-w-full">
         <thead>
-          <tr className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr className="table-head">
             <th className="px-3 py-2">Item</th>
             <th className="px-3 py-2">Original</th>
             <th className="px-3 py-2">Revised</th>

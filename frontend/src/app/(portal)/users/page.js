@@ -19,7 +19,7 @@ const STATUS_FILTERS = [
 ];
 
 const COLUMNS = [
-  { key: "name", header: "User", render: (row) => <PersonCell name={row.fullName} detail={`${row.employeeId} · ${row.designation}`} /> },
+  { key: "name", header: "User", render: (row) => <PersonCell avatar name={row.fullName} detail={`${row.employeeId} · ${row.designation}`} /> },
   { key: "email", header: "Email", render: (row) => row.email },
   {
     key: "roles",
@@ -59,7 +59,7 @@ function UserDirectory() {
     <>
       <PageHeader title="User Directory" subtitle="Search accounts within your organizational scope." />
       <Card title="Users" subtitle={`${data.total} found`} bodyClassName="">
-        <div className="flex flex-wrap gap-3 px-5 py-4">
+        <div className="filter-bar">
           <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search by name, email or employee ID" />
           <FilterSelect value={role} onChange={filter(setRole)} allLabel="All roles" options={data.roles.map((item) => ({ value: item.code, label: item.name }))} />
           <FilterSelect value={status} onChange={filter(setStatus)} allLabel="All statuses" options={STATUS_FILTERS} />

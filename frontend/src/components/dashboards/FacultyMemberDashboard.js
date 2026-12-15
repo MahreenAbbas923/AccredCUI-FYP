@@ -1,6 +1,8 @@
 import { formatDate, formatDateTime } from "../../lib/format";
 import { Badge } from "../ui/Badge";
 import { Card, StatGrid } from "../ui/Card";
+import { IconTile } from "../ui/visuals";
+import { AllocationSummary } from "./AllocationSummary";
 import { ActivityCard } from "./DashboardParts";
 
 export function FacultyMemberDashboard({ data }) {
@@ -14,22 +16,26 @@ export function FacultyMemberDashboard({ data }) {
   return (
     <>
       <StatGrid cards={cards} />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr]">
+        <AllocationSummary allocation={data.allocation} />
         <Card title="Your roles and responsibilities" bodyClassName="">
           <ul className="divide-y divide-slate-100">
             {data.roles.map((role) => (
-              <li key={role.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-slate-900">{role.roleName}</p>
-                  <p className="text-xs text-slate-500">{role.scope?.name}</p>
+              <li key={role.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                <div className="flex items-center gap-2.5">
+                  <IconTile icon="shield" tone="violet" />
+                  <div>
+                    <p className="font-medium text-slate-900">{role.roleName}</p>
+                    <p className="text-xs text-slate-500">{role.scope?.name}</p>
+                  </div>
                 </div>
                 <span className="text-xs text-slate-500">Since {formatDate(role.startDate)}</span>
               </li>
             ))}
           </ul>
-          <div className="border-t border-slate-100 px-5 py-3">
-            <p className="text-xs font-semibold uppercase text-slate-400">Department programs</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 px-4 py-2.5">
+            <p className="text-xs font-medium text-slate-500">Department programs</p>
+            <div className="flex flex-wrap gap-1.5">
               {data.programs.map((program) => (
                 <Badge key={program.code} tone="blue">
                   {program.code}
@@ -38,9 +44,11 @@ export function FacultyMemberDashboard({ data }) {
             </div>
           </div>
         </Card>
-        <ActivityCard title="Your account activity" activity={data.recentActivity} />
+        <div className="min-w-0 space-y-2.5">
+          <ActivityCard title="Your account activity" activity={data.recentActivity} />
+          <p className="px-1 text-xs text-slate-500">Password last changed {formatDateTime(data.profile.passwordChangedAt)}.</p>
+        </div>
       </div>
-      <p className="text-xs text-slate-500">Password last changed {formatDateTime(data.profile.passwordChangedAt)}.</p>
     </>
   );
 }

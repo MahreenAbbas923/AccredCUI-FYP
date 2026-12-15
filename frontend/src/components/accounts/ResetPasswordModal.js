@@ -51,7 +51,7 @@ export function ResetPasswordModal({ user, onClose, onReset }) {
       }
     >
       <div className="space-y-4">
-        <dl className="grid grid-cols-2 gap-3 rounded-md bg-slate-50 p-3 text-sm">
+        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
           <div>
             <dt className="text-xs text-slate-500">Role</dt>
             <dd className="font-medium">{user.primaryRole?.roleName ?? "—"}</dd>

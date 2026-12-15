@@ -44,10 +44,10 @@ export function LoginForm({ notice }) {
 
   return (
     <AuthLayout>
-      <h2 className="text-2xl font-semibold text-slate-900">Sign in</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-slate-900">Sign in</h2>
       <p className="mt-1 text-sm text-slate-500">Use your institutional email and password.</p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
         {notice && <Alert tone="success">{notice}</Alert>}
         {message && !Object.keys(errors).length && <Alert tone="error">{message}</Alert>}
         <TextInput
@@ -73,7 +73,7 @@ export function LoginForm({ notice }) {
         />
         <div className="flex items-center justify-between">
           <Checkbox label="Remember me" checked={form.rememberMe} onChange={update("rememberMe")} />
-          <Link href="/forgot-password" className="text-sm text-brand-accent hover:underline">
+          <Link href="/forgot-password" className="text-sm font-medium text-brand hover:underline">
             Forgot password?
           </Link>
         </div>

@@ -50,7 +50,7 @@ export function AllocateModal({ section, onClose, onSaved }) {
         <div className="space-y-4">
           {message && <Alert tone="error">{message}</Alert>}
           <p className="text-sm text-slate-600">Faculty members are listed with their load this semester. A teacher can carry at most {data.maxCreditHours} credit hours.</p>
-          <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200">
+          <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
             {data.candidates.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No active faculty members in this department.</li>}
             {data.candidates.map((candidate) => (
               <li key={candidate.userId}>

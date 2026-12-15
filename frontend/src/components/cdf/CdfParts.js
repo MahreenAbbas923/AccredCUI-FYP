@@ -27,7 +27,7 @@ export function ProvenanceBadge({ classification }) {
 export function DraftNotice({ status }) {
   if (status === "APPROVED") return null;
   return (
-    <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
       DRAFT – not academically approved. AI-generated content and every CLO-to-GA/SO mapping must be reviewed and confirmed by faculty.
     </div>
   );
@@ -40,14 +40,14 @@ export function TextArea({ label, required, hint, error, rows = 3, ...props }) {
       <textarea
         id={id}
         rows={rows}
-        className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:bg-slate-50 disabled:text-slate-600 ${error ? "border-red-400" : "border-slate-300 focus:border-brand"}`}
+        className={`control block w-full px-3 py-2 ${error ? "control-error" : ""}`}
         {...props}
       />
     </Field>
   );
 }
 
-const CELL = "w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:border-transparent disabled:bg-transparent disabled:px-0";
+const CELL = "w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:border-transparent disabled:bg-transparent disabled:px-0";
 
 export function CellInput({ value, onChange, disabled, className = "", ...props }) {
   return <input value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={disabled} className={`${CELL} ${className}`} {...props} />;
@@ -74,7 +74,7 @@ export function CellSelect({ value, onChange, options, disabled }) {
 export function SectionTitle({ children, actions }) {
   return (
     <div className="mb-2 mt-6 flex items-center justify-between gap-3 first:mt-0">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-brand">{children}</h3>
+      <h3 className="flex items-center gap-2 pt-2 text-sm font-semibold text-navy before:h-4 before:w-1 before:rounded-full before:bg-brand before:content-['']">{children}</h3>
       {actions}
     </div>
   );
@@ -82,16 +82,16 @@ export function SectionTitle({ children, actions }) {
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="flex flex-wrap gap-1 border-b border-slate-200 px-5">
+    <div className="flex flex-wrap gap-1 border-b border-slate-200 px-4">
       {tabs.map((tab) => (
         <button
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
-          className={`-mb-px border-b-2 px-3 py-2.5 text-sm ${tab.value === value ? "border-brand font-semibold text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+          className={`-mb-px border-b-2 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors ${tab.value === value ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}
         >
           {tab.label}
-          {tab.count !== undefined && tab.count !== null && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{tab.count}</span>}
+          {tab.count !== undefined && tab.count !== null && <span className="ml-1.5 rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{tab.count}</span>}
         </button>
       ))}
     </div>

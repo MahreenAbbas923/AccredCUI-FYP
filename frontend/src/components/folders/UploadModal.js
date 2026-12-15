@@ -77,7 +77,7 @@ export function UploadModal({ title, subtitle, kind, current, totalMarks, onClos
             type="file"
             accept={ACCEPT}
             onChange={chooseFile}
-            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand"
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-light file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand"
           />
         </Field>
         {file && (

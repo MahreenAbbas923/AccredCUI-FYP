@@ -39,16 +39,16 @@ function MyFolders() {
 
   const columns = [
     { key: "course", header: "Course", render: (row) => <PersonCell name={row.course.code} detail={row.course.title} /> },
-    { key: "section", header: "Section", render: (row) => row.label },
+    { key: "section", header: "Section", className: "whitespace-nowrap", render: (row) => row.label },
     { key: "progress", header: "Completion", render: (row) => (row.folderId ? <ProgressBar percent={row.progress.percent} /> : "—") },
     { key: "state", header: "Status", render: (row) => <FolderStateBadge state={row.state} overdue={row.overdue} /> },
-    { key: "deadline", header: "Deadline", render: (row) => (row.deadline ? formatDate(row.deadline) : "Not set") },
+    { key: "deadline", header: "Deadline", className: "whitespace-nowrap", render: (row) => (row.deadline ? formatDate(row.deadline) : "Not set") },
     {
       key: "actions",
       header: "",
       render: (row) =>
         row.folderId ? (
-          <Link href={`/folders/${row.folderId}`} className="text-xs font-medium text-brand-accent hover:underline">
+          <Link href={`/folders/${row.folderId}`} className="text-xs font-semibold text-brand hover:underline">
             Open folder
           </Link>
         ) : (
@@ -71,10 +71,7 @@ function MyFolders() {
         ]}
       />
       {actionError && <Alert tone="error">{actionError.message}</Alert>}
-      <Card title="Sections" bodyClassName="">
-        <div className="px-5 py-4">
-          <FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />
-        </div>
+      <Card title="Sections" bodyClassName="" actions={<FilterSelect value={semesterId} onChange={setSemesterId} allLabel="Current semester" options={data.semesters.map((item) => ({ value: item.id, label: item.name }))} />}>
         <DataTable columns={columns} rows={data.items} rowKey="sectionId" loading={loading} emptyMessage="No sections are allocated to you for this semester." />
       </Card>
     </>
