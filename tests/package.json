@@ -1,0 +1,25 @@
+{
+  "name": "accredcui-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated test suite for AccredCUI: unit and integration tests with Playwright Test, API and business-rule tests with Cypress, and UI tests with Playwright and Cypress",
+  "type": "module",
+  "scripts": {
+    "test:unit": "playwright test -c playwright.unit.config.js",
+    "test:api": "cypress run --config-file cypress.api.config.js --browser chrome --spec \"cypress/e2e/api/**/*.cy.js\"",
+    "test:business-rules": "cypress run --config-file cypress.api.config.js --browser chrome --spec \"cypress/e2e/business-rules/**/*.cy.js\"",
+    "test:integration": "playwright test -c playwright.integration.config.js",
+    "test:e2e": "playwright test -c playwright.e2e.config.js",
+    "test:ui-reports": "node scripts/run-cypress.js",
+    "test:all": "npm run test:unit && npm run test:api && npm run test:business-rules && npm run test:integration && npm run test:e2e && npm run test:ui-reports",
+    "open:cypress": "cypress open --e2e --browser chrome --config-file cypress.api.config.js",
+    "open:cypress-ui": "node scripts/run-cypress.js --open",
+    "open:playwright": "playwright test -c playwright.e2e.config.js --ui",
+    "report:playwright": "playwright show-report reports/playwright-e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "cypress": "16.5.1",
+    "dotenv": "^18.0.10"
+  }
+}
