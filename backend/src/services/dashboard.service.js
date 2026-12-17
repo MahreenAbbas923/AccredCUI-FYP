@@ -8,6 +8,7 @@ import { presentAssignment, presentUser } from "../utils/presenters.js";
 import { getAllocationDashboard } from "./allocation-dashboard.service.js";
 import { cacHeadDashboard, cacMemberDashboard } from "./cac-dashboard.service.js";
 import { getFolderDashboard } from "./folder-dashboard.service.js";
+import { getReport } from "./report.service.js";
 
 const OPEN = { in: ["ACTIVE", "INACTIVE"] };
 const LIVE_USER = { user: { deletedAt: null } };
@@ -38,48 +39,109 @@ function presentActivity(logs) {
   return logs.map((log) => ({ id: log.id, action: log.action, entityType: log.entityType, actor: log.actor?.fullName ?? "System", createdAt: log.createdAt }));
 }
 
-async function universityAdminDashboard() {
-  const faculties = await prisma.academicFaculty.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-    include: { _count: { select: { departments: true } } },
-  });
-  const deans = indexBy(await activeHolders("DEAN", {}), "facultyId");
+// Quality indicators of the current semester, taken from the Quality Report overview so both always agree.
+async function semesterIndicators(auth) {
+  try {
+    const overview = await getReport(auth, "overview", {});
+    return overview.summary.filter((item) => item.label !== "On-time submission");
+  } catch {
+    return [];
+  }
+}
 
-  const [departments, programs, activeUsers, pendingFirstSignIn, resetRequests, lockedAccounts, roleGroups, roles, recentActivity] = await Promise.all([
-    prisma.department.count({ where: { isActive: true } }),
-    prisma.program.count({ where: { isActive: true } }),
-    prisma.user.count({ where: { deletedAt: null, status: "ACTIVE" } }),
+async function cdfStatus() {
+  const [documents, approved, awaitingReview, returned] = await Promise.all([
+    prisma.cdfDocument.count(),
+    prisma.cdfDocument.count({ where: { versions: { some: { status: "APPROVED" } } } }),
+    prisma.cdfVersion.count({ where: { status: "SUBMITTED" } }),
+    prisma.cdfVersion.count({ where: { status: "RETURNED" } }),
+  ]);
+  return { documents, approved, awaitingReview, returned };
+}
+
+async function universityAdminDashboard(auth) {
+  const [faculties, departments, programs, leaders, facultyMembers, cacMembers] = await Promise.all([
+    prisma.academicFaculty.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
+    prisma.department.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, include: { faculty: { select: { name: true } } } }),
+    prisma.program.findMany({ where: { isActive: true }, orderBy: { code: "asc" }, select: { id: true, code: true, departmentId: true } }),
+    findAssignments({ roleCode: { in: ["DEAN", "CHAIRMAN", "HOD", "CAC_HEAD", "COORDINATOR"] }, status: OPEN, ...LIVE_USER }),
+    prisma.roleAssignment.groupBy({ by: ["departmentId"], where: { roleCode: "FACULTY_MEMBER", status: "ACTIVE", ...LIVE_USER }, _count: { _all: true } }),
+    prisma.roleAssignment.groupBy({ by: ["departmentId"], where: { roleCode: "CAC_MEMBER", status: "ACTIVE", ...LIVE_USER }, _count: { _all: true } }),
+  ]);
+
+  const [members, pendingFirstSignIn, resetRequests, lockedAccounts, inactiveAccounts, roleGroups, roles, recentActivity, indicators, cdf] = await Promise.all([
+    // Every person who holds at least one active university role, counted once however many roles they hold.
+    prisma.user.findMany({
+      where: { deletedAt: null, status: "ACTIVE", roleAssignments: { some: { status: "ACTIVE", roleCode: { not: "UNIVERSITY_ADMIN" } } } },
+      select: { id: true, roleAssignments: { where: { status: "ACTIVE" }, select: { roleCode: true } } },
+    }),
     prisma.user.count({ where: { deletedAt: null, mustChangePassword: true } }),
     prisma.passwordResetRequest.count({ where: { requestedAt: { gte: addDays(new Date(), -RESET_REQUEST_WINDOW_DAYS) } } }),
     prisma.user.count({ where: { deletedAt: null, lockedUntil: { gt: new Date() } } }),
+    prisma.user.count({ where: { deletedAt: null, status: "INACTIVE" } }),
     prisma.roleAssignment.groupBy({ by: ["roleCode"], where: { status: "ACTIVE", ...LIVE_USER }, _count: { _all: true } }),
     prisma.role.findMany({ orderBy: { rank: "asc" } }),
     findRecentAuditLogs({ take: 8 }),
+    semesterIndicators(auth),
+    cdfStatus(),
   ]);
+
+  const activeLeaders = leaders.filter((assignment) => assignment.status === "ACTIVE");
+  const holderOf = (roleCode, field, id) => activeLeaders.find((assignment) => assignment.roleCode === roleCode && assignment[field] === id) ?? null;
+  const countIn = (groups, departmentId) => groups.find((group) => group.departmentId === departmentId)?._count._all ?? 0;
   const roleCounts = new Map(roleGroups.map((group) => [group.roleCode, group._count._all]));
+  const withChairman = departments.filter((department) => holderOf("CHAIRMAN", "departmentId", department.id)).length;
+  const facultyOnly = members.filter((member) => member.roleAssignments.every((assignment) => assignment.roleCode === "FACULTY_MEMBER")).length;
+  const multiRole = members.filter((member) => new Set(member.roleAssignments.map((assignment) => assignment.roleCode)).size > 1).length;
+
+  const deans = leaders
+    .filter((assignment) => assignment.roleCode === "DEAN")
+    .map((assignment) => ({
+      id: assignment.id,
+      fullName: assignment.user.fullName,
+      email: assignment.user.email,
+      employeeId: assignment.user.employeeId,
+      faculty: assignment.faculty?.name ?? null,
+      status: assignment.status,
+      startDate: toDateOnly(assignment.startDate),
+      endDate: toDateOnly(assignment.endDate),
+      lastLoginAt: assignment.user.lastLoginAt ?? null,
+    }));
 
   return {
     cards: [
-      card("Faculties", faculties.length, `${deans.size} with a Dean`),
-      card("Departments", departments),
-      card("Programs", programs),
-      card("Active users", activeUsers, "all roles"),
+      card("Departments", departments.length, `${withChairman} with a Chairman`),
+      card("Programs", programs.length, programs.map((program) => program.code).join(" · ")),
+      card("University members", members.length, "each person counted once"),
     ],
+    members: [
+      { label: "Faculty members only", value: facultyOnly, hint: "teach, with no other role" },
+      { label: "Holding more than one role", value: multiRole, hint: "e.g. faculty member and CAC member" },
+      { label: "Inactive accounts", value: inactiveAccounts, hint: "cannot sign in" },
+    ],
+    deans,
+    facultiesWithoutDean: faculties.filter((faculty) => !holderOf("DEAN", "facultyId", faculty.id)).map((faculty) => faculty.name),
+    departments: departments.map((department) => ({
+      id: department.id,
+      name: department.name,
+      code: department.code,
+      faculty: department.faculty.name,
+      programs: programs.filter((program) => program.departmentId === department.id).map((program) => program.code),
+      coordinators: activeLeaders.filter((assignment) => assignment.roleCode === "COORDINATOR" && assignment.departmentId === department.id).length,
+      chairman: holderSummary(holderOf("CHAIRMAN", "departmentId", department.id)),
+      hod: holderSummary(holderOf("HOD", "departmentId", department.id)),
+      cacHead: holderSummary(holderOf("CAC_HEAD", "departmentId", department.id)),
+      facultyMembers: countIn(facultyMembers, department.id),
+      cacMembers: countIn(cacMembers, department.id),
+    })),
+    indicators,
+    cdf,
     accounts: [
-      { label: "Faculties without a Dean", value: faculties.length - deans.size, hint: faculties.filter((faculty) => !deans.has(faculty.id)).map((faculty) => faculty.name).join(", ") || "All faculties covered" },
       { label: "Temporary passwords not yet changed", value: pendingFirstSignIn, hint: "users who must change their password" },
       { label: "Password resets requested", value: resetRequests, hint: `last ${RESET_REQUEST_WINDOW_DAYS} days` },
       { label: "Locked accounts", value: lockedAccounts, hint: "after repeated failed sign-ins" },
     ],
-    faculties: faculties.map((faculty) => ({
-      id: faculty.id,
-      name: faculty.name,
-      code: faculty.code,
-      departments: faculty._count.departments,
-      dean: holderSummary(deans.get(faculty.id)),
-    })),
-    usersByRole: roles.map((role) => ({ code: role.code, name: role.name, count: roleCounts.get(role.code) ?? 0 })),
+    usersByRole: roles.filter((role) => role.code !== "UNIVERSITY_ADMIN").map((role) => ({ code: role.code, name: role.name, count: roleCounts.get(role.code) ?? 0 })),
     recentActivity: presentActivity(recentActivity),
   };
 }

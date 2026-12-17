@@ -65,7 +65,7 @@ function MyFolders() {
       <StatGrid
         cards={[
           { label: "Allocated sections", value: summary.sections, hint: `${summary.created} folders created` },
-          { label: "Complete", value: summary.complete, hint: "all 43 items uploaded" },
+          { label: "Complete", value: summary.complete, hint: "all required items uploaded" },
           { label: "Submitted", value: summary.submitted },
           { label: "Folder deadline", value: data.semester.folderDeadline ? formatDate(data.semester.folderDeadline) : "Not set", hint: summary.overdue ? `${summary.overdue} overdue` : null },
         ]}

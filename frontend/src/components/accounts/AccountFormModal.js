@@ -35,12 +35,12 @@ function initialForm(row, scopes) {
   };
 }
 
-function buildPayload(form, policy, isEdit, mode) {
+function buildPayload(form, policy, isEdit, mode, replaceHolder) {
   const pick = (...keys) => Object.fromEntries(keys.map((key) => [key, form[key]]));
   const optional = (condition, ...keys) => (condition ? pick(...keys) : {});
 
   if (policy.createsAccount && !isEdit && mode === "existing") {
-    return { ...pick("userId", "scopeId"), ...optional(policy.termEndRequired, "endDate") };
+    return { ...pick("userId", "scopeId"), ...optional(policy.termEndRequired, "endDate"), ...(replaceHolder ? { replaceHolder: true } : {}) };
   }
   if (policy.createsAccount) {
     return {
@@ -49,6 +49,7 @@ function buildPayload(form, policy, isEdit, mode) {
       ...optional(isEdit, "status"),
       ...optional(policy.facultyProfile, "specialization", "joiningDate"),
       ...optional(policy.termEndRequired, "endDate"),
+      ...(replaceHolder ? { replaceHolder: true } : {}),
     };
   }
   return {
@@ -72,13 +73,21 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
   const [mode, setMode] = useState(offersExisting && candidates.length > 0 ? "existing" : "new");
   const usesExistingFaculty = !policy.createsAccount || (offersExisting && mode === "existing");
 
+  const [replaceConfirmed, setReplaceConfirmed] = useState(false);
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
   const selectedScope = scopes.find((scope) => scope.id === form.scopeId);
+  // A new account-holding role (Dean, Chairman, CAC Head) may replace the current holder; edits and assigned roles still need a vacant unit.
+  const canReplaceHolder = Boolean(policy.singleHolder && policy.createsAccount && !isEdit);
+  const currentHolder = canReplaceHolder && selectedScope?.holder ? selectedScope.holder : null;
   const scopeChoices = scopes.map((scope) => ({
     value: scope.id,
     label: scopeOptionLabel(scope, policy),
-    disabled: Boolean(policy.singleHolder && scope.holder && scope.holder.assignmentId !== row?.id),
+    disabled: Boolean(policy.singleHolder && scope.holder && scope.holder.assignmentId !== row?.id && !canReplaceHolder),
   }));
+  const chooseScope = (event) => {
+    setReplaceConfirmed(false);
+    setForm((current) => ({ ...current, scopeId: event.target.value, userId: "" }));
+  };
   const matchesScope = (candidate) =>
     !selectedScope || (policy.scopeType === "FACULTY" ? candidate.facultyId === selectedScope.id : candidate.departmentId === selectedScope.departmentId);
   const candidateChoices = candidates
@@ -91,7 +100,13 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
     setErrors({});
     setMessage(null);
     try {
-      const body = buildPayload(form, policy, isEdit, mode);
+      if (currentHolder && !replaceConfirmed) {
+        setErrors({ scopeId: `Confirm that ${currentHolder.fullName} should be replaced, or pick another ${page.scopeLabel.toLowerCase()}` });
+        setMessage(null);
+        setSaving(false);
+        return;
+      }
+      const body = buildPayload(form, policy, isEdit, mode, Boolean(currentHolder && replaceConfirmed));
       const result = isEdit
         ? await apiRequest(`/accounts/${roleKey}/${row.id}`, { method: "PATCH", body })
         : await apiRequest(`/accounts/${roleKey}`, { method: "POST", body });
@@ -148,7 +163,7 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
               placeholder={`Select ${page.scopeLabel.toLowerCase()}`}
               options={scopeChoices}
               value={form.scopeId}
-              onChange={(event) => setForm((current) => ({ ...current, scopeId: event.target.value, userId: "" }))}
+              onChange={chooseScope}
               error={errors.scopeId}
             />
             <SelectInput
@@ -221,7 +236,7 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
               placeholder={`Select ${page.scopeLabel.toLowerCase()}`}
               options={scopeChoices}
               value={form.scopeId}
-              onChange={update("scopeId")}
+              onChange={isEdit ? update("scopeId") : chooseScope}
               error={errors.scopeId}
             />
             {policy.termEndRequired && (
@@ -287,6 +302,27 @@ export function AccountFormModal({ roleKey, page, options, row, onClose, onSaved
             {policy.hasTerm && (
               <TextInput label="Term end date" type="date" value={form.endDate} onChange={update("endDate")} error={errors.endDate} hint="Optional" />
             )}
+          </div>
+        )}
+
+        {currentHolder && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="font-semibold">
+              {selectedScope.name} already has a {policy.label}: {currentHolder.fullName}
+            </p>
+            <p className="mt-1 text-amber-800">
+              To appoint someone else, replace the current {policy.label}. Their {policy.label} role ends today and the new {policy.label} takes over. Their account and
+              past records are kept.
+            </p>
+            <label className="mt-2.5 flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={replaceConfirmed}
+                onChange={(event) => setReplaceConfirmed(event.target.checked)}
+                className="rounded border-amber-300 text-brand focus:ring-brand"
+              />
+              Replace {currentHolder.fullName} as {policy.label}
+            </label>
           </div>
         )}
 

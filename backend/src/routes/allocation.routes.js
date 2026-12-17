@@ -15,6 +15,10 @@ allocationRouter.patch("/semesters/:semesterId", canManageSemesters, asyncHandle
 allocationRouter.post("/semesters/:semesterId/current", canManageSemesters, asyncHandler(controller.postCurrentSemester));
 
 allocationRouter.get("/allocations", canViewAllocations, asyncHandler(controller.getAllocations));
+allocationRouter.get("/allocations/courses", canViewAllocations, asyncHandler(controller.getAllocationCourses));
+allocationRouter.get("/allocations/courses/options", canAllocate, asyncHandler(controller.getCourseOptions));
+allocationRouter.get("/allocations/courses/candidates", canAllocate, asyncHandler(controller.getCourseCandidates));
+allocationRouter.put("/allocations/courses/allocation", canAllocate, asyncHandler(controller.putCourseAllocation));
 allocationRouter.post("/sections", requirePermission("courses.manage"), asyncHandler(controller.postSections));
 allocationRouter.delete("/sections/:sectionId", requirePermission("courses.manage"), asyncHandler(controller.removeSection));
 allocationRouter.get("/sections/:sectionId/candidates", canAllocate, asyncHandler(controller.getCandidates));

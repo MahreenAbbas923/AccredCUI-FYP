@@ -138,3 +138,47 @@ export async function updateDepartmentCourse(auth, courseId, input, meta) {
   });
   return presentCourse(updated);
 }
+
+// A course is deleted only while nothing refers to it; a course with history is deactivated instead (Edit → Inactive).
+export async function deleteDepartmentCourse(auth, courseId, meta) {
+  requireCourseAccess(auth, true);
+  const scope = await getAccessScope(auth);
+  const course = await findCourse({ id: courseId, ...(scope.all ? {} : { departmentId: { in: scope.departmentIds } }) });
+  if (!course) {
+    throw createHttpError(404, "Course not found");
+  }
+
+  const [sections, cacTasks, cdfDocuments, focalAssignments, requiredFor] = await Promise.all([
+    prisma.courseSection.count({ where: { courseId } }),
+    prisma.cacTask.count({ where: { courseId } }),
+    prisma.cdfDocument.count({ where: { courseId } }),
+    prisma.focalPersonAssignment.count({ where: { courseId } }),
+    prisma.coursePrerequisite.count({ where: { prerequisiteCourseId: courseId } }),
+  ]);
+  const uses = [
+    [sections, "section"],
+    [cacTasks, "CAC task"],
+    [cdfDocuments, "CLO/CDF document"],
+    [focalAssignments, "focal person assignment"],
+    [requiredFor, "course that lists it as a prerequisite"],
+  ]
+    .filter(([count]) => count > 0)
+    .map(([count, label]) => `${count} ${label}${count === 1 ? "" : "s"}`);
+  if (uses.length > 0) {
+    throw createHttpError(409, `${course.code} cannot be deleted because it has ${uses.join(", ")}. Edit the course and set it to Inactive instead.`);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.coursePrerequisite.deleteMany({ where: { courseId } });
+    await tx.programCourse.deleteMany({ where: { courseId } });
+    await tx.course.delete({ where: { id: courseId } });
+    await recordAudit(tx, {
+      actorId: auth.user.id,
+      action: "COURSE_DELETED",
+      entityType: "course",
+      entityId: courseId,
+      oldValues: { code: course.code, title: course.title, programs: course.programCourses.map(({ programId, semesterNumber }) => ({ programId, semesterNumber })) },
+      meta,
+    });
+  });
+}

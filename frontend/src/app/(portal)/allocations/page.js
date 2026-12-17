@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AddSectionsModal } from "../../../components/allocation/AddSectionsModal";
 import { AllocateModal } from "../../../components/allocation/AllocateModal";
+import { CourseAllocationView } from "../../../components/allocation/CourseAllocationView";
+import { DepartmentCourses } from "../../../components/allocation/DepartmentCourses";
 import { AllocationStatusBadge, WorkloadBar } from "../../../components/allocation/AllocationBadges";
 import { SectionHistoryModal } from "../../../components/allocation/SectionHistoryModal";
 import { RequirePermission } from "../../../components/auth/RequirePermission";
@@ -16,6 +18,7 @@ import { Pagination } from "../../../components/ui/Pagination";
 import { EmptyState, ErrorState, LoadingState } from "../../../components/ui/States";
 import { statusOptions } from "../../../lib/allocation";
 import { apiRequest, toQueryString, useApiData } from "../../../lib/api";
+import { useSession } from "../../../lib/session-context";
 import { useDebouncedValue } from "../../../lib/use-debounced-value";
 
 function SectionActions({ row, capabilities, closed, onAction }) {
@@ -187,10 +190,18 @@ function CourseAllocation() {
   );
 }
 
+// The Chairman only follows courses; allocation itself is done by the Coordinator.
+function AllocationsView() {
+  const { session } = useSession();
+  if (session.role.code === "CHAIRMAN") return <DepartmentCourses />;
+  // Allocation is by course: the Coordinator picks a faculty member for each course (no separate section step).
+  return session.role.code === "COORDINATOR" ? <CourseAllocationView /> : <CourseAllocation />;
+}
+
 export default function AllocationsPage() {
   return (
     <RequirePermission anyOf={["allocations.manage", "allocations.view", "courses.manage"]}>
-      <CourseAllocation />
+      <AllocationsView />
     </RequirePermission>
   );
 }

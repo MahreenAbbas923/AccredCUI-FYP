@@ -9,7 +9,10 @@ export const ASSESSMENT_SLOTS = [
 ];
 export const SAMPLE_LEVELS = ["BEST", "AVERAGE", "WORST"];
 export const SAMPLE_LABELS = { BEST: "best", AVERAGE: "average", WORST: "worst" };
-export const REQUIRED_ITEMS = DOCUMENT_TYPES.length + ASSESSMENT_SLOTS.length * (1 + SAMPLE_LEVELS.length);
+// Course documents (CDF, CLO document, outline) are no longer uploaded by the faculty member, so the folder
+// is complete once every assessment paper and its best, average and worst samples are uploaded (40 items).
+export const REQUIRED_DOCUMENT_TYPES = [];
+export const REQUIRED_ITEMS = REQUIRED_DOCUMENT_TYPES.length + ASSESSMENT_SLOTS.length * (1 + SAMPLE_LEVELS.length);
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_FILE_TYPES = { "application/pdf": "PDF", "image/png": "PNG", "image/jpeg": "JPEG" };

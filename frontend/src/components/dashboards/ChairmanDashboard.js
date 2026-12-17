@@ -22,8 +22,8 @@ export function ChairmanDashboard({ data }) {
           <QuickLinks columns="sm:grid-cols-2"
             links={[
               { href: "/accounts/hods", label: "Manage HOD", description: "Assign heads of department and their terms" },
-              { href: "/accounts/coordinators", label: "Manage Coordinators", description: "Assign program coordinators" },
-              { href: "/accounts/faculty", label: "Faculty accounts", description: "Add faculty members to your departments" },
+              { href: "/allocations", label: "Courses", description: "Every course with its program, semester and allocated teacher" },
+              { href: "/folder-monitoring", label: "Folder monitoring", description: "Course folder completion of your departments" },
               { href: "/users", label: "Department users", description: "Search everyone in your departments" },
             ]}
           />

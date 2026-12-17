@@ -1,4 +1,4 @@
-import { ASSESSMENT_SLOTS, DOCUMENT_LABELS, DOCUMENT_TYPES, REQUIRED_ITEMS, SAMPLE_LABELS, SAMPLE_LEVELS } from "../config/folder.js";
+import { ASSESSMENT_SLOTS, DOCUMENT_LABELS, REQUIRED_DOCUMENT_TYPES, REQUIRED_ITEMS, SAMPLE_LABELS, SAMPLE_LEVELS } from "../config/folder.js";
 import { toDateOnly, today } from "../utils/dates.js";
 
 export function folderProgress(folder) {
@@ -6,7 +6,7 @@ export function folderProgress(folder) {
     return { completed: 0, required: REQUIRED_ITEMS, percent: 0, missing: [] };
   }
   const documents = new Set(folder.documents.map((document) => document.documentType));
-  const missing = DOCUMENT_TYPES.filter((type) => !documents.has(type)).map((type) => DOCUMENT_LABELS[type]);
+  const missing = REQUIRED_DOCUMENT_TYPES.filter((type) => !documents.has(type)).map((type) => DOCUMENT_LABELS[type]);
 
   for (const slot of ASSESSMENT_SLOTS) {
     const assessment = folder.assessments.find((item) => item.assessmentType === slot.assessmentType && item.sequenceNumber === slot.sequenceNumber);

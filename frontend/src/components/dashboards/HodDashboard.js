@@ -22,7 +22,7 @@ export function HodDashboard({ data }) {
           <QuickLinks columns="sm:grid-cols-2"
             links={[
               { href: "/accounts/coordinators", label: "Manage Coordinators", description: "One coordinator for each program" },
-              { href: "/accounts/focal-persons", label: "Manage Focal Persons", description: "Faculty who evaluate course folders" },
+              { href: "/allocations", label: "Course allocation", description: "Sections and allocated faculty of this semester" },
               { href: "/accounts/faculty", label: "Faculty accounts", description: "Add faculty members to your department" },
               { href: "/users", label: "Department users", description: "Search everyone in your department" },
             ]}

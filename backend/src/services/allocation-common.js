@@ -12,7 +12,6 @@ export function creditHours(course) {
 export async function getSectionScope(auth) {
   const scope = await getAccessScope(auth);
   if (scope.all) return { scope, where: {} };
-  if (auth.roleCode === "COORDINATOR") return { scope, where: { programId: { in: scope.programIds } } };
   return { scope, where: { programCourse: { program: { departmentId: { in: scope.departmentIds } } } } };
 }
 

@@ -4,7 +4,7 @@ import { listMyCourses } from "../services/my-course.service.js";
 import { createSections, deleteSection } from "../services/section.service.js";
 import { createSemester, listAllSemesters, makeCurrentSemester, updateSemester } from "../services/semester.service.js";
 import { getRequestMeta } from "../utils/request-meta.js";
-import { validateAllocation, validateFocalAssignment, validateSectionCreate, validateSemester } from "../validators/allocation.validators.js";
+import { validateAllocation, validateCourseAllocationTarget, validateFocalAssignment, validateSectionCreate, validateSemester } from "../validators/allocation.validators.js";
 
 export async function getSemesters(_request, response) {
   response.json(await listAllSemesters());
@@ -68,4 +68,21 @@ export async function deleteFocalAssignment(request, response) {
 
 export async function getMyCourses(request, response) {
   response.json(await listMyCourses(request.auth, request.query));
+}
+
+export async function getAllocationCourses(request, response) {
+  response.json(await allocationService.listAllocationCourses(request.auth, request.query));
+}
+
+export async function getCourseCandidates(request, response) {
+  response.json(await allocationService.getCourseCandidates(request.auth, validateCourseAllocationTarget(request.query)));
+}
+
+export async function putCourseAllocation(request, response) {
+  const target = validateCourseAllocationTarget(request.body);
+  response.json(await allocationService.allocateCourse(request.auth, { ...target, ...validateAllocation(request.body) }, getRequestMeta(request)));
+}
+
+export async function getCourseOptions(request, response) {
+  response.json(await allocationService.listAllocationCourseOptions(request.auth, request.query));
 }

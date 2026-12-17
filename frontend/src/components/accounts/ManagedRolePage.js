@@ -4,7 +4,9 @@ import { useState } from "react";
 import { apiRequest, toQueryString, useApiData } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { MANAGED_ROLE_PAGES } from "../../lib/managed-roles";
+import { useHasPermission } from "../../lib/session-context";
 import { useDebouncedValue } from "../../lib/use-debounced-value";
+import { TaskTabs } from "../cac/TaskTabs";
 import { Badge, StatusBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card, StatGrid } from "../ui/Card";
@@ -14,6 +16,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Pagination } from "../ui/Pagination";
 import { ErrorState, LoadingState } from "../ui/States";
 import { AccountFormModal } from "./AccountFormModal";
+import { AllAccountsTable } from "./AllAccountsTable";
 import { RemoveAccountModal } from "./RemoveAccountModal";
 import { TemporaryPasswordModal } from "./TemporaryPasswordModal";
 
@@ -48,6 +51,23 @@ function tableColumns(policy, page, { onEdit, onRemove, onToggleStatus, toggling
           { key: "specialization", header: "Specialization", render: (row) => row.user.specialization ?? "—" },
         ]
       : [{ key: "email", header: "Email", render: (row) => row.user.email }]),
+    ...(policy.facultyProfile && policy.label === "Faculty Member"
+      ? [
+          {
+            key: "roles",
+            header: "Roles",
+            render: (row) => (
+              <div className="flex max-w-[16rem] flex-wrap gap-1">
+                {(row.roles ?? []).map((role) => (
+                  <Badge key={role.id} tone={role.status !== "ACTIVE" ? "gray" : role.roleCode === "FACULTY_MEMBER" ? "gray" : "blue"}>
+                    {role.roleName}
+                  </Badge>
+                ))}
+              </div>
+            ),
+          },
+        ]
+      : []),
     ...(policy.hasPosition ? [{ key: "position", header: "CAC role", render: (row) => <Badge tone={row.cacPosition === "SECRETARY" ? "blue" : "gray"}>{row.cacPosition === "SECRETARY" ? "Secretary" : "Member"}</Badge> }] : []),
     ...(!policy.createsAccount ? [{ key: "start", header: "Start date", render: (row) => formatDate(row.startDate) }] : []),
     ...(policy.hasTerm || policy.termEndRequired ? [{ key: "end", header: "Term end", render: (row) => (row.endDate ? formatDate(row.endDate) : "—") }] : []),
@@ -73,8 +93,16 @@ function tableColumns(policy, page, { onEdit, onRemove, onToggleStatus, toggling
   ];
 }
 
+const ADMIN_ACCOUNTS_PAGE = {
+  title: "User Accounts",
+  subtitle: "Every account of the university with its roles — Dean, Chairman, HOD, CAC, Coordinator, Focal Person and faculty. Faculty members are registered here; department roles are assigned from them.",
+};
+
 export function ManagedRolePage({ roleKey }) {
-  const page = MANAGED_ROLE_PAGES[roleKey];
+  const hasPermission = useHasPermission();
+  const showsAllAccounts = roleKey === "faculty" && hasPermission("users.view.all");
+  const [view, setView] = useState("faculty");
+  const page = showsAllAccounts ? { ...MANAGED_ROLE_PAGES[roleKey], ...ADMIN_ACCOUNTS_PAGE } : MANAGED_ROLE_PAGES[roleKey];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [scopeId, setScopeId] = useState("");
@@ -127,7 +155,21 @@ export function ManagedRolePage({ roleKey }) {
 
       <StatGrid cards={summaryCards(list.data.summary, policy, page)} />
 
-      <Card title={page.listTitle} bodyClassName="">
+      <Card title={showsAllAccounts ? "Accounts" : page.listTitle} bodyClassName="">
+        {showsAllAccounts && (
+          <TaskTabs
+            tabs={[
+              { value: "faculty", label: "Faculty members" },
+              { value: "all", label: "All accounts and roles" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        )}
+        {view === "all" && showsAllAccounts ? (
+          <AllAccountsTable />
+        ) : (
+          <>
         <div className="filter-bar">
           <SearchInput value={search} onChange={resetPage(setSearch)} placeholder={`Search by name, ID or ${page.scopeLabel.toLowerCase()}`} />
           {scopes.length > 1 && (
@@ -157,6 +199,8 @@ export function ManagedRolePage({ roleKey }) {
           emptyMessage={`No ${page.plural} found.`}
         />
         <Pagination {...list.data} itemLabel={page.plural} onChange={setPageNumber} />
+          </>
+        )}
       </Card>
 
       {modal?.type === "form" && (

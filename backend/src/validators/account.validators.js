@@ -26,6 +26,7 @@ export function validateManagedCreate(body, policy) {
       userId: fields.uuid("userId", { label: "Faculty member" }),
       scopeId: fields.uuid("scopeId", { label: policy.scopeType === "FACULTY" ? "Faculty" : "Department" }),
       endDate: policy.termEndRequired ? fields.date("endDate", { label: "Term end date" }) : undefined,
+      replaceHolder: policy.singleHolder ? fields.boolean("replaceHolder") : undefined,
     });
   }
 
@@ -36,6 +37,7 @@ export function validateManagedCreate(body, policy) {
       employeeId: fields.text("employeeId", { label: "Employee ID", max: 30 })?.toUpperCase(),
       scopeId: fields.uuid("scopeId", { label: policy.scopeType === "FACULTY" ? "Faculty" : "Department" }),
       endDate: policy.termEndRequired ? fields.date("endDate", { label: "Term end date" }) : undefined,
+      replaceHolder: policy.singleHolder ? fields.boolean("replaceHolder") : undefined,
     });
   }
 

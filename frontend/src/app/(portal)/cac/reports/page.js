@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RequirePermission } from "../../../../components/auth/RequirePermission";
 import { WeeklyDoneChart } from "../../../../components/cac/TaskCharts";
-import { PriorityBadge } from "../../../../components/cac/TaskBadges";
+import { PriorityBadge, ProgressBar, TaskStatusBadge } from "../../../../components/cac/TaskBadges";
 import { Button } from "../../../../components/ui/Button";
 import { Card, StatGrid } from "../../../../components/ui/Card";
 import { DataTable } from "../../../../components/ui/DataTable";
@@ -33,7 +33,6 @@ function RateBar({ value }) {
 const RATE_COLUMNS = [
   { key: "all", header: "Assigned", render: (row) => row.all },
   { key: "done", header: "Done", render: (row) => row.done },
-  { key: "open", header: "Open", render: (row) => row.open },
   { key: "overdue", header: "Overdue", render: (row) => <span className={row.overdue ? "font-semibold text-red-600" : ""}>{row.overdue}</span> },
   { key: "completion", header: "Completion", render: (row) => <RateBar value={row.completionRate} /> },
   { key: "onTime", header: "On time", render: (row) => rate(row.onTimeRate) },
@@ -66,7 +65,7 @@ function CacReport() {
       />
       <StatGrid
         cards={[
-          { label: "Tasks assigned", value: totals.all, hint: `${totals.open} open` },
+          { label: "Tasks assigned", value: totals.all },
           { label: "Completion", value: rate(totals.completionRate), hint: `${totals.done} done` },
           { label: "Completed on time", value: rate(totals.onTimeRate) },
           { label: "Overdue", value: totals.overdue, hint: `average progress ${rate(totals.averageProgress)}` },
@@ -78,7 +77,7 @@ function CacReport() {
           <WeeklyDoneChart weeks={data.weekly} />
         </Card>
         <Card title="By task type" bodyClassName="">
-          <DataTable rowKey="taskType" rows={data.byType} columns={[{ key: "type", header: "Task type", render: (row) => TASK_TYPE_LABELS[row.taskType] }, ...RATE_COLUMNS.slice(0, 2), RATE_COLUMNS[3], RATE_COLUMNS[4]]} />
+          <DataTable rowKey="taskType" rows={data.byType} columns={[{ key: "type", header: "Task type", render: (row) => TASK_TYPE_LABELS[row.taskType] }, ...RATE_COLUMNS.slice(0, 2), RATE_COLUMNS[2], RATE_COLUMNS[3]]} />
         </Card>
       </div>
 
@@ -88,7 +87,7 @@ function CacReport() {
         </Card>
       )}
 
-      <Card title="By member" bodyClassName="">
+      <Card title="By CAC member" bodyClassName="">
         <DataTable
           rowKey="userId"
           rows={data.byMember}
@@ -97,6 +96,27 @@ function CacReport() {
             { key: "name", header: "Member", render: (row) => <span className={`font-semibold ${row.overdue ? "text-red-600" : "text-slate-900"}`}>{row.fullName}</span> },
             ...RATE_COLUMNS,
             { key: "progress", header: "Avg progress", render: (row) => rate(row.averageProgress) },
+          ]}
+        />
+      </Card>
+
+      <Card title="CAC member tasks" subtitle="each assigned task with its description" bodyClassName="">
+        <DataTable
+          rows={data.byMember.flatMap((member) => (member.tasks ?? []).map((task) => ({ ...task, memberName: member.fullName })))}
+          emptyMessage="No tasks assigned in this semester."
+          columns={[
+            { key: "member", header: "Member", className: "whitespace-nowrap", render: (row) => <span className="font-semibold text-slate-900">{row.memberName}</span> },
+            { key: "course", header: "Course", render: (row) => (row.course ? `${row.course.code} — ${row.course.title}` : "—") },
+            { key: "task", header: "Task", className: "whitespace-nowrap", render: (row) => TASK_TYPE_LABELS[row.taskType] },
+            {
+              key: "description",
+              header: "Task description",
+              className: "min-w-[16rem]",
+              render: (row) => (row.note ? <span className="whitespace-pre-line">{row.note}</span> : <span className="text-slate-400">No description given</span>),
+            },
+            { key: "deadline", header: "Deadline", className: "whitespace-nowrap", render: (row) => <span className={row.isOverdue ? "text-red-600" : ""}>{formatDate(row.deadline)}</span> },
+            { key: "progress", header: "Progress", render: (row) => <ProgressBar value={row.progress} tone={row.isOverdue ? "red" : "brand"} /> },
+            { key: "status", header: "Status", render: (row) => <TaskStatusBadge task={row} /> },
           ]}
         />
       </Card>

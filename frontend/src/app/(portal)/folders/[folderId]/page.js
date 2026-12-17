@@ -190,8 +190,7 @@ function FolderWorkspace() {
       {access.role !== "OWNER" && <Alert tone="info">You are viewing this folder read-only. Only the course teacher can upload or change files.</Alert>}
 
 
-      <div className="grid items-start gap-4 lg:grid-cols-5">
-        <div className="min-w-0 space-y-4 lg:col-span-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
           <Card title="Folder completion" subtitle="Updated automatically as files are uploaded">
             <div className="space-y-3">
               <ProgressBar percent={progress.percent} wide />
@@ -224,26 +223,6 @@ function FolderWorkspace() {
               </ul>
             )}
           </Card>
-        </div>
-        <Card className="lg:col-span-3" title="Course documents" subtitle="CDF, CLO document and course outline">
-          <div className="divide-y divide-slate-100">
-            {data.documents.map((document) => {
-              const path = `/folders/${folder.id}/documents/${document.documentType}`;
-              return (
-                <FileRow
-                  key={document.documentType}
-                  label={document.label}
-                  file={document.file}
-                  canEdit={canEdit}
-                  onError={showError}
-                  onUpload={() => setUpload({ title: `${document.file ? "Replace" : "Upload"} ${document.label}`, kind: "document", current: document, path })}
-                  onDelete={() => setRemoval({ title: `Delete ${document.label}`, message: `${document.file.name} will be deleted permanently.`, path })}
-                />
-              );
-            })}
-          </div>
-        </Card>
-
       </div>
 
       <Card title="Assessments" subtitle="Four quizzes, four assignments, midterm and final, each with best, average and worst samples">

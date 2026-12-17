@@ -128,6 +128,50 @@ function CourseFormModal({ course, departments, programs, onClose, onSaved }) {
   );
 }
 
+function DeleteCourseModal({ course, onClose, onDeleted }) {
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  async function remove() {
+    setDeleting(true);
+    setMessage(null);
+    try {
+      await apiRequest(`/courses/${course.id}`, { method: "DELETE" });
+      onDeleted();
+    } catch (error) {
+      setMessage(error.message);
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <Modal
+      title="Delete course"
+      subtitle={`${course.code} — ${course.title}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={deleting} onClick={remove}>
+            Delete course
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm text-slate-700">
+        {message && <Alert tone="error">{message}</Alert>}
+        <p>The course and its program links are removed permanently.</p>
+        <p className="text-slate-500">
+          A course that already has sections, CAC tasks, CLOs/CDFs or focal person assignments cannot be deleted. Edit it and set it to inactive instead, so its
+          records are kept.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
 function CourseCatalog() {
   const [search, setSearch] = useState("");
   const [programId, setProgramId] = useState("");
@@ -172,9 +216,14 @@ function CourseCatalog() {
             header: "",
             className: "text-right",
             render: (row) => (
-              <Button size="sm" variant="secondary" onClick={() => setModal({ course: row })}>
-                Edit
-              </Button>
+              <div className="flex justify-end gap-1.5">
+                <Button size="sm" variant="secondary" onClick={() => setModal({ course: row })}>
+                  Edit
+                </Button>
+                <Button size="sm" variant="dangerOutline" onClick={() => setModal({ remove: row })}>
+                  Delete
+                </Button>
+              </div>
             ),
           },
         ]
@@ -184,8 +233,8 @@ function CourseCatalog() {
   return (
     <>
       <PageHeader
-        title="Course Catalog"
-        subtitle="Department courses used for CAC tasks and, later, allocations and course folders."
+        title={data.canManage ? "Manage Courses" : "Department Courses"}
+        subtitle={data.canManage ? "Department courses used for CAC tasks, allocations and course folders." : "Courses of your department with their programs and credit hours."}
         actions={
           data.canManage && (
             <Button icon="plus" onClick={() => setModal({ course: null })}>
@@ -203,7 +252,17 @@ function CourseCatalog() {
         <DataTable columns={columns} rows={data.items} loading={loading} emptyMessage="No courses yet." />
         <Pagination {...data} itemLabel="courses" onChange={setPage} />
       </Card>
-      {modal && (
+      {modal?.remove && (
+        <DeleteCourseModal
+          course={modal.remove}
+          onClose={() => setModal(null)}
+          onDeleted={() => {
+            reload();
+            setModal(null);
+          }}
+        />
+      )}
+      {modal && !modal.remove && (
         <CourseFormModal
           course={modal.course}
           departments={data.departments}

@@ -12,10 +12,7 @@ function requireSectionManager(auth) {
 
 async function requireScopedProgram(auth, programId) {
   const { scope } = await getSectionScope(auth);
-  const allowed = scope.all || (auth.roleCode === "COORDINATOR" ? scope.programIds.includes(programId) : true);
-  const program = allowed
-    ? await prisma.program.findFirst({ where: { id: programId, isActive: true, ...(scope.all ? {} : { departmentId: { in: scope.departmentIds } }) } })
-    : null;
+  const program = await prisma.program.findFirst({ where: { id: programId, isActive: true, ...(scope.all ? {} : { departmentId: { in: scope.departmentIds } }) } });
   if (!program) {
     throw createHttpError(403, "The selected program is outside your access");
   }

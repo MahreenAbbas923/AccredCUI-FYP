@@ -1,16 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { apiRequest, useApiData } from "../../lib/api";
+import { apiRequest, toQueryString, useApiData } from "../../lib/api";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { LoadingState } from "../ui/States";
 import { WorkloadBar } from "./AllocationBadges";
 
-export function AllocateModal({ section, onClose, onSaved }) {
-  const { data, error } = useApiData(`/sections/${section.id}/candidates`);
-  const [facultyMemberId, setFacultyMemberId] = useState(section.allocation?.facultyMember.id ?? "");
+/**
+ * Pick the faculty member who teaches a course. "offering" ({ programId, courseId, semesterId, course, program, allocation })
+ * allocates by course; the section is created behind the scenes. "section" changes one existing section.
+ */
+export function AllocateModal({ section, offering, onClose, onSaved }) {
+  const target = offering ?? section;
+  const candidatesPath = offering
+    ? `/allocations/courses/candidates${toQueryString({ programId: offering.programId, courseId: offering.courseId, semesterId: offering.semesterId })}`
+    : `/sections/${section.id}/candidates`;
+  const { data, error } = useApiData(candidatesPath);
+  const [facultyMemberId, setFacultyMemberId] = useState(target.allocation?.facultyMember.id ?? "");
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -18,7 +26,14 @@ export function AllocateModal({ section, onClose, onSaved }) {
     setSaving(true);
     setMessage(null);
     try {
-      await apiRequest(`/sections/${section.id}/allocation`, { method: "PUT", body: { facultyMemberId } });
+      if (offering) {
+        await apiRequest("/allocations/courses/allocation", {
+          method: "PUT",
+          body: { programId: offering.programId, courseId: offering.courseId, semesterId: offering.semesterId, facultyMemberId },
+        });
+      } else {
+        await apiRequest(`/sections/${section.id}/allocation`, { method: "PUT", body: { facultyMemberId } });
+      }
       onSaved();
     } catch (requestError) {
       setMessage(requestError.fields?.facultyMemberId ?? requestError.message);
@@ -28,8 +43,8 @@ export function AllocateModal({ section, onClose, onSaved }) {
 
   return (
     <Modal
-      title={section.allocation ? "Change allocation" : "Allocate course"}
-      subtitle={`${section.course.code} — ${section.course.title} · ${section.label} · ${section.course.creditHours} credit hours`}
+      title={target.allocation ? "Change faculty member" : "Allocate course"}
+      subtitle={`${target.course.code} — ${target.course.title} · ${offering ? offering.program.code : section.label} · ${target.course.creditHours} credit hours`}
       onClose={onClose}
       size="lg"
       footer={
@@ -67,7 +82,7 @@ export function AllocateModal({ section, onClose, onSaved }) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-slate-900">{candidate.fullName}</span>
                     <span className="block text-xs text-slate-500">
-                      {candidate.designation} · {candidate.sections} section{candidate.sections === 1 ? "" : "s"}
+                      {candidate.designation} · {candidate.sections} course{candidate.sections === 1 ? "" : "s"}
                       {candidate.reason ? ` · ${candidate.reason}` : ` · ${candidate.projectedHours} CH after this`}
                     </span>
                   </span>
@@ -76,7 +91,7 @@ export function AllocateModal({ section, onClose, onSaved }) {
               </li>
             ))}
           </ul>
-          <Alert tone="info">The allocation takes effect immediately; no approval is needed (SRS FR64.4).</Alert>
+          <Alert tone="info">The allocation takes effect immediately. The selected faculty member then maintains this course&apos;s course folder.</Alert>
         </div>
       )}
     </Modal>

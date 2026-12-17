@@ -79,15 +79,31 @@ async function requireScope(policy, scope, scopeId) {
   return match;
 }
 
-async function ensureVacant(policy, scopeRecord, db, exceptAssignmentId) {
+async function ensureVacant(policy, scopeRecord, db, exceptAssignmentId, replacement = null) {
   if (!policy.singleHolder) return;
   const field = SCOPE_FIELDS[policy.scopeType];
   const holder = await findAssignment(
     { roleCode: policy.roleCode, status: "ACTIVE", [field]: scopeRecord.id, ...(exceptAssignmentId ? { id: { not: exceptAssignmentId } } : {}) },
     db,
   );
+  if (holder && replacement?.replaceHolder) {
+    if (holder.userId === replacement.userId) {
+      throw createHttpError(409, `${holder.user.fullName} is already the ${policy.label} of ${scopeRecord.name}`);
+    }
+    await endAssignments({ id: holder.id }, replacement.actorId, db);
+    await recordAudit(db, {
+      actorId: replacement.actorId,
+      action: "ROLE_REMOVED",
+      entityType: "role_assignment",
+      entityId: holder.id,
+      oldValues: { fullName: holder.user.fullName, roleCode: policy.roleCode, scope: scopeRecord.name },
+      newValues: { reason: `Replaced by a new ${policy.label}` },
+      meta: replacement.meta,
+    });
+    return;
+  }
   if (holder) {
-    throw createHttpError(409, `${scopeRecord.name} already has an active ${policy.label} (${holder.user.fullName})`);
+    throw createHttpError(409, `${scopeRecord.name} already has an active ${policy.label} (${holder.user.fullName}). Choose "Replace current ${policy.label}" to appoint someone else.`);
   }
 }
 
@@ -206,7 +222,32 @@ export async function listManaged(auth, roleKey, query) {
   if (policy.singleHolder) summary.vacant = vacant;
   if (candidates) summary.availableFaculty = candidates.length;
 
-  return { ...toPage(assignments.map(presentRow), total, pagination), summary };
+  const rows = assignments.map(presentRow);
+  if (policy.roleCode === "FACULTY_MEMBER") {
+    await attachRoles(rows);
+  }
+  return { ...toPage(rows, total, pagination), summary };
+}
+
+// Faculty rows also show every other open role of the same account (Dean, Chairman, HOD, CAC Member, ...).
+async function attachRoles(rows) {
+  const userIds = rows.map((row) => row.user.id);
+  if (userIds.length === 0) return;
+  const assignments = await prisma.roleAssignment.findMany({
+    where: { userId: { in: userIds }, status: { in: OPEN_ASSIGNMENT_STATUSES } },
+    select: { id: true, userId: true, roleCode: true, status: true, cacPosition: true, role: { select: { name: true, rank: true } } },
+    orderBy: [{ role: { rank: "asc" } }, { createdAt: "asc" }],
+  });
+  for (const row of rows) {
+    row.roles = assignments
+      .filter((assignment) => assignment.userId === row.user.id)
+      .map((assignment) => ({
+        id: assignment.id,
+        roleCode: assignment.roleCode,
+        roleName: assignment.cacPosition === "SECRETARY" ? "CAC Secretary" : assignment.role.name,
+        status: assignment.status,
+      }));
+  }
 }
 
 export async function getManagedOptions(auth, roleKey) {
@@ -250,7 +291,7 @@ async function createAccount(auth, policy, scopeRecord, input, meta) {
   const passwordHash = await hashPassword(temporaryPassword);
 
   const assignment = await prisma.$transaction(async (tx) => {
-    await ensureVacant(policy, scopeRecord, tx);
+    await ensureVacant(policy, scopeRecord, tx, undefined, { replaceHolder: input.replaceHolder, actorId: auth.user.id, meta });
     const user = await createUser(
       {
         fullName: input.fullName,
@@ -359,7 +400,7 @@ async function assignExistingFaculty(auth, policy, scopeRecord, input, meta) {
     if (existingRole) {
       throw createHttpError(409, `${facultyAssignment.user.fullName} is already a ${policy.label}`);
     }
-    await ensureVacant(policy, scopeRecord, tx);
+    await ensureVacant(policy, scopeRecord, tx, undefined, { replaceHolder: input.replaceHolder, actorId: auth.user.id, userId: input.userId, meta });
 
     const created = await createAssignment(
       {

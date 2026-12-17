@@ -10,5 +10,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/accounts/:path*", "/users", "/passwords", "/permissions", "/audit-logs", "/profile", "/change-password", "/cac/:path*", "/courses", "/allocations", "/semesters", "/focal-assignments", "/my-courses", "/folders", "/folders/:path*", "/folder-monitoring", "/assigned-folders", "/reports"],
+  matcher: ["/dashboard", "/accounts/:path*", "/users", "/passwords", "/audit-logs", "/profile", "/change-password", "/cac/:path*", "/courses", "/allocations", "/focal-assignments", "/my-courses", "/folders", "/folders/:path*", "/folder-monitoring", "/assigned-folders", "/reports", "/faculty-performance", "/clo-attainment"],
 };

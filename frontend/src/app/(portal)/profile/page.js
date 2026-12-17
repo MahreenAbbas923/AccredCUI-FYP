@@ -15,15 +15,6 @@ import { apiRequest, useApiData } from "../../../lib/api";
 import { formatDate, formatDateTime } from "../../../lib/format";
 import { useSession } from "../../../lib/session-context";
 
-function DetailRow({ label, value }) {
-  return (
-    <div className="flex justify-between gap-4 py-2 text-sm first:pt-0 last:pb-0">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="min-w-0 break-words text-right font-medium text-slate-900">{value}</dd>
-    </div>
-  );
-}
-
 function ProfileForm({ user, onSaved }) {
   const [form, setForm] = useState({ fullName: user.fullName, specialization: user.specialization ?? "" });
   const [errors, setErrors] = useState({});
@@ -102,6 +93,70 @@ function ChangePasswordForm() {
   );
 }
 
+function initials(name) {
+  return name
+    .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
+function Fact({ label, value }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-slate-50 px-3.5 py-2.5">
+      <dt className="text-[11.5px] font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm font-semibold text-slate-900">{value}</dd>
+    </div>
+  );
+}
+
+function ProfileSummary({ user, assignments, createdAt }) {
+  return (
+    <Card>
+      <div className="flex flex-col gap-5 md:flex-row md:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-bold text-white">{initials(user.fullName) || "?"}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">{user.fullName}</h2>
+              <StatusBadge status={user.status} />
+            </div>
+            <p className="text-sm text-slate-600">
+              {user.designation}
+              {user.specialization ? ` · ${user.specialization}` : ""}
+            </p>
+            <p className="break-all text-sm text-slate-500">{user.email}</p>
+          </div>
+        </div>
+        <div className="min-w-0 md:max-w-[50%]">
+          <p className="mb-1.5 text-[11.5px] font-medium uppercase tracking-wide text-slate-500 md:text-right">Roles</p>
+          <ul className="flex flex-wrap gap-2 md:justify-end">
+            {assignments.map((assignment) => (
+              <li key={assignment.id} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+                <Badge tone="blue">{assignment.roleName}</Badge>
+                <span className="ml-2 text-slate-700">{assignment.scope?.name ?? "COMSATS University Islamabad"}</span>
+                <span className="block text-xs text-slate-500">
+                  Since {formatDate(assignment.startDate)}
+                  {assignment.endDate ? ` · term ends ${formatDate(assignment.endDate)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <dl className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Fact label="Employee ID" value={user.employeeId} />
+        <Fact label="Joining date" value={formatDate(user.joiningDate)} />
+        <Fact label="Account created" value={formatDate(createdAt)} />
+        <Fact label="Last sign-in" value={formatDateTime(user.lastLoginAt)} />
+        <Fact label="Password changed" value={formatDateTime(user.passwordChangedAt)} />
+      </dl>
+    </Card>
+  );
+}
+
 function Profile() {
   const { refresh } = useSession();
   const { data, error, reload } = useApiData("/profile");
@@ -112,49 +167,16 @@ function Profile() {
   return (
     <>
       <PageHeader title="Profile" subtitle="Your account details, roles and password." />
-      <div className="grid items-start gap-4 xl:grid-cols-3">
-        <Card title="Account details">
-          <dl className="divide-y divide-slate-100">
-            <DetailRow label="Name" value={user.fullName} />
-            <DetailRow label="Email" value={user.email} />
-            <DetailRow label="Employee ID" value={user.employeeId} />
-            <DetailRow label="Designation" value={user.designation} />
-            <DetailRow label="Specialization" value={user.specialization ?? "—"} />
-            <DetailRow label="Joining date" value={formatDate(user.joiningDate)} />
-            <DetailRow label="Account status" value={<StatusBadge status={user.status} />} />
-            <DetailRow label="Account created" value={formatDate(createdAt)} />
-            <DetailRow label="Last sign-in" value={formatDateTime(user.lastLoginAt)} />
-            <DetailRow label="Password changed" value={formatDateTime(user.passwordChangedAt)} />
-          </dl>
-        </Card>
-        <div className="space-y-4 xl:col-span-2">
-          <Card title="Roles" bodyClassName="">
-            <ul className="divide-y divide-slate-100">
-              {assignments.map((assignment) => (
-                <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                  <div className="flex items-center gap-2">
-                    <Badge tone="blue">{assignment.roleName}</Badge>
-                    <span className="text-slate-700">{assignment.scope?.name ?? "COMSATS University Islamabad"}</span>
-                  </div>
-                  <span className="text-xs text-slate-500">
-                    Since {formatDate(assignment.startDate)}
-                    {assignment.endDate ? ` · term ends ${formatDate(assignment.endDate)}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <ProfileForm
-              user={user}
-              onSaved={() => {
-                reload();
-                refresh();
-              }}
-            />
-            <ChangePasswordForm />
-          </div>
-        </div>
+      <ProfileSummary user={user} assignments={assignments} createdAt={createdAt} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <ProfileForm
+          user={user}
+          onSaved={() => {
+            reload();
+            refresh();
+          }}
+        />
+        <ChangePasswordForm />
       </div>
     </>
   );

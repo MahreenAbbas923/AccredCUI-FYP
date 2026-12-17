@@ -83,7 +83,7 @@ const LINK_VISUALS = [
   [/^\/passwords/, "key", "amber"],
   [/^\/permissions/, "shield", "green"],
   [/^\/users/, "list", "teal"],
-  [/reports/, "chart", "violet"],
+  [/reports|performance|attainment/, "chart", "violet"],
   [/tasks/, "clipboard", "blue"],
 ];
 

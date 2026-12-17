@@ -3,7 +3,7 @@ import { prisma } from "../config/prisma.js";
 import { findAuditLogsPage } from "../repositories/audit-log.repository.js";
 import { findPrograms } from "../repositories/organization.repository.js";
 import { findAssignment } from "../repositories/role-assignment.repository.js";
-import { findSection, findSections, findSectionsPage } from "../repositories/section.repository.js";
+import { SECTION_INCLUDE, findSection, findSections, findSectionsPage } from "../repositories/section.repository.js";
 import { currentAssignmentWhere } from "../repositories/user.repository.js";
 import { today, toDateOnly } from "../utils/dates.js";
 import { createHttpError } from "../utils/http-error.js";
@@ -78,16 +78,18 @@ export async function listAllocations(auth, query) {
   const pagination = readPagination(query);
   const programFilter = typeof query.programId === "string" && query.programId ? { programId: query.programId } : {};
   const facultyFilter = typeof query.facultyId === "string" && query.facultyId ? { allocation: { is: { facultyMemberId: query.facultyId } } } : {};
+  const semesterNumber = Number.parseInt(query.semesterNumber, 10);
+  const semesterNumberFilter = Number.isInteger(semesterNumber) && semesterNumber > 0 ? { programCourse: { semesterNumber } } : {};
   const baseWhere = { AND: [scopeWhere, { semesterId: semester.id }, programFilter] };
 
   const [[sections, total], scopedSections, programs, workloads, semesters] = await Promise.all([
     findSectionsPage({
-      where: { AND: [baseWhere, statusWhere(query.status), facultyFilter, searchWhere(readSearchTerm(query))] },
+      where: { AND: [baseWhere, semesterNumberFilter, statusWhere(query.status), facultyFilter, searchWhere(readSearchTerm(query))] },
       skip: pagination.skip,
       take: pagination.take,
     }),
     findSections(baseWhere),
-    findPrograms(scope.all ? {} : auth.roleCode === "COORDINATOR" ? { id: { in: scope.programIds } } : { departmentId: { in: scope.departmentIds } }),
+    findPrograms(scope.all ? {} : { departmentId: { in: scope.departmentIds } }),
     loadFacultyWorkloads(scope.all ? null : scope.departmentIds, semester.id),
     listSemesters(),
   ]);
@@ -95,6 +97,7 @@ export async function listAllocations(auth, query) {
   return {
     ...toPage(sections.map(presentSection), total, pagination),
     summary: summarizeSections(scopedSections),
+    semesterNumbers: [...new Set(scopedSections.map((section) => section.programCourse?.semesterNumber).filter(Boolean))].sort((first, second) => first - second),
     semester: { id: semester.id, name: semester.name, isCurrent: Boolean(semester.isCurrent), endDate: toDateOnly(semester.endDate), isClosed: semester.endDate < today() },
     semesters,
     programs: programs.map(({ id, code, name, departmentId }) => ({ id, code, name, departmentId })),
@@ -104,26 +107,27 @@ export async function listAllocations(auth, query) {
   };
 }
 
+async function buildCandidates(course, semesterId, currentFacultyId) {
+  const [workloads, focal] = await Promise.all([
+    loadFacultyWorkloads([course.departmentId], semesterId),
+    prisma.focalPersonAssignment.findFirst({ where: { courseId: course.id, semesterId }, select: { focalPersonId: true } }),
+  ]);
+  const hours = creditHours(course);
+  return workloads.map((workload) => {
+    const loadWithout = workload.userId === currentFacultyId ? workload.creditHours - hours : workload.creditHours;
+    const reasons = [];
+    if (loadWithout + hours > MAX_SEMESTER_CREDIT_HOURS) reasons.push(`would reach ${loadWithout + hours} credit hours`);
+    if (focal?.focalPersonId === workload.userId) reasons.push("evaluates this course as focal person");
+    return { ...workload, projectedHours: loadWithout + hours, eligible: reasons.length === 0, reason: reasons.join("; ") || null };
+  });
+}
+
 export async function getAllocationCandidates(auth, sectionId) {
   requirePermission(auth, ["allocations.manage"], "Only Coordinators allocate courses");
   const section = await loadScopedSection(auth, sectionId);
-  const { course } = section.programCourse;
-  const [workloads, focal] = await Promise.all([
-    loadFacultyWorkloads([course.departmentId], section.semester.id),
-    prisma.focalPersonAssignment.findFirst({ where: { courseId: course.id, semesterId: section.semester.id }, select: { focalPersonId: true } }),
-  ]);
-  const currentFacultyId = section.allocation?.facultyMemberId ?? null;
-  const hours = creditHours(course);
-
   return {
     section: presentSection(section),
-    candidates: workloads.map((workload) => {
-      const loadWithout = workload.userId === currentFacultyId ? workload.creditHours - hours : workload.creditHours;
-      const reasons = [];
-      if (loadWithout + hours > MAX_SEMESTER_CREDIT_HOURS) reasons.push(`would reach ${loadWithout + hours} credit hours`);
-      if (focal?.focalPersonId === workload.userId) reasons.push("evaluates this course as focal person");
-      return { ...workload, projectedHours: loadWithout + hours, eligible: reasons.length === 0, reason: reasons.join("; ") || null };
-    }),
+    candidates: await buildCandidates(section.programCourse.course, section.semester.id, section.allocation?.facultyMemberId ?? null),
     maxCreditHours: MAX_SEMESTER_CREDIT_HOURS,
   };
 }
@@ -204,5 +208,178 @@ export async function getSectionHistory(auth, sectionId) {
   return {
     section: presentSection(section),
     history: logs.map((log) => ({ id: log.id, action: log.action, actor: log.actor, oldValues: log.oldValues, newValues: log.newValues, createdAt: log.createdAt })),
+  };
+}
+
+/*
+ * Course-based allocation: the Coordinator picks a program course and a faculty member. The section that carries
+ * the allocation (and later the faculty member's course folder) is created automatically the first time.
+ */
+const DEFAULT_SECTION_CODE = "A";
+
+async function programCourseScopeWhere(auth) {
+  const { scope } = await getSectionScope(auth);
+  if (scope.all) return { scope, where: {} };
+  return { scope, where: { program: { departmentId: { in: scope.departmentIds } } } };
+}
+
+function courseSearchWhere(term) {
+  if (!term) return {};
+  const contains = { contains: term, mode: "insensitive" };
+  return { OR: [{ course: { code: contains } }, { course: { title: contains } }] };
+}
+
+function presentCourseRow(programCourse, sections) {
+  const own = sections.filter((section) => section.programCourse.program.id === programCourse.programId && section.programCourse.course.id === programCourse.courseId).map(presentSection);
+  const allocated = own.filter((section) => section.allocation);
+  return {
+    id: `${programCourse.programId}:${programCourse.courseId}`,
+    programId: programCourse.programId,
+    courseId: programCourse.courseId,
+    program: programCourse.program,
+    semesterNumber: programCourse.semesterNumber,
+    course: { ...programCourse.course, creditHours: creditHours(programCourse.course) },
+    sections: own,
+    allocationStatus: allocated.length > 0 ? "ALLOCATED" : "UNALLOCATED",
+  };
+}
+
+export async function listAllocationCourses(auth, query) {
+  requirePermission(auth, VIEW_PERMISSIONS, "You are not allowed to view course allocations");
+  const { scope, where: scopeWhere } = await programCourseScopeWhere(auth);
+  const semester = await resolveSemester(query.semesterId);
+  const pagination = readPagination(query);
+  const semesterNumber = Number.parseInt(query.semesterNumber, 10);
+  const allocatedHere = { sections: { some: { semesterId: semester.id, allocation: { isNot: null } } } };
+  const where = {
+    AND: [
+      scopeWhere,
+      { course: { isActive: true } },
+      typeof query.programId === "string" && query.programId ? { programId: query.programId } : {},
+      Number.isInteger(semesterNumber) && semesterNumber > 0 ? { semesterNumber } : {},
+      courseSearchWhere(readSearchTerm(query)),
+    ],
+  };
+  const statusFilter = query.status === "ALLOCATED" ? allocatedHere : query.status === "UNALLOCATED" ? { NOT: allocatedHere } : {};
+  const include = { program: { select: { id: true, code: true, name: true } }, course: { select: { id: true, code: true, title: true, theoryCreditHours: true, labCreditHours: true, departmentId: true } } };
+
+  const [programCourses, total, all, allocated, numbers, programs, workloads, semesters] = await Promise.all([
+    prisma.programCourse.findMany({
+      where: { AND: [where, statusFilter] },
+      include,
+      orderBy: [{ program: { code: "asc" } }, { semesterNumber: "asc" }, { course: { code: "asc" } }],
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.programCourse.count({ where: { AND: [where, statusFilter] } }),
+    prisma.programCourse.count({ where }),
+    prisma.programCourse.count({ where: { AND: [where, allocatedHere] } }),
+    prisma.programCourse.findMany({ where: { AND: [scopeWhere, { course: { isActive: true } }] }, select: { semesterNumber: true }, distinct: ["semesterNumber"] }),
+    findPrograms(scope.all ? {} : { departmentId: { in: scope.departmentIds } }),
+    loadFacultyWorkloads(scope.all ? null : scope.departmentIds, semester.id),
+    listSemesters(),
+  ]);
+  const sections = programCourses.length
+    ? await findSections({ semesterId: semester.id, OR: programCourses.map(({ programId, courseId }) => ({ programId, courseId })) })
+    : [];
+
+  return {
+    ...toPage(programCourses.map((programCourse) => presentCourseRow(programCourse, sections)), total, pagination),
+    summary: { total: all, allocated, unallocated: all - allocated },
+    semester: { id: semester.id, name: semester.name, isCurrent: Boolean(semester.isCurrent), endDate: toDateOnly(semester.endDate), isClosed: semester.endDate < today() },
+    semesters,
+    semesterNumbers: numbers.map((item) => item.semesterNumber).filter(Boolean).sort((first, second) => first - second),
+    programs: programs.map(({ id, code, name, departmentId }) => ({ id, code, name, departmentId })),
+    workloads,
+    maxCreditHours: MAX_SEMESTER_CREDIT_HOURS,
+    capabilities: capabilities(auth),
+  };
+}
+
+async function loadScopedProgramCourse(auth, programId, courseId) {
+  const { where } = await programCourseScopeWhere(auth);
+  const programCourse = await prisma.programCourse.findFirst({
+    where: { AND: [where, { programId, courseId }, { course: { isActive: true } }] },
+    include: { program: true, course: true },
+  });
+  if (!programCourse) throw createHttpError(404, "Course not found in your programs");
+  return programCourse;
+}
+
+export async function getCourseCandidates(auth, { programId, courseId, semesterId, sectionCode }) {
+  requirePermission(auth, ["allocations.manage"], "Only Coordinators allocate courses");
+  const programCourse = await loadScopedProgramCourse(auth, programId, courseId);
+  const semester = await resolveSemester(semesterId);
+  const section = await prisma.courseSection.findFirst({
+    where: { semesterId: semester.id, programId, courseId, sectionCode: sectionCode || DEFAULT_SECTION_CODE },
+    include: SECTION_INCLUDE,
+  });
+  return {
+    candidates: await buildCandidates(programCourse.course, semester.id, section?.allocation?.facultyMemberId ?? null),
+    maxCreditHours: MAX_SEMESTER_CREDIT_HOURS,
+  };
+}
+
+export async function allocateCourse(auth, { programId, courseId, semesterId, sectionCode, facultyMemberId }, meta) {
+  requirePermission(auth, ["allocations.manage"], "Only Coordinators allocate courses");
+  const programCourse = await loadScopedProgramCourse(auth, programId, courseId);
+  const semester = await resolveSemester(semesterId);
+  if (semester.endDate < today()) throw createHttpError(409, `${semester.name} has ended; its allocations can no longer change`);
+
+  const code = sectionCode || DEFAULT_SECTION_CODE;
+  let section = await prisma.courseSection.findFirst({ where: { semesterId: semester.id, programId, courseId, sectionCode: code } });
+  let created = false;
+  if (!section) {
+    section = await prisma.courseSection.create({ data: { semesterId: semester.id, programId, courseId, sectionCode: code } });
+    created = true;
+  }
+  try {
+    return await allocateSection(auth, section.id, { facultyMemberId }, meta);
+  } catch (error) {
+    // Do not leave an empty section behind when the allocation itself is refused (e.g. 12 credit-hour limit).
+    if (created) await prisma.courseSection.delete({ where: { id: section.id } }).catch(() => {});
+    error.message = error.message.replace(`${programCourse.program.code}-${code}`, `${programCourse.course.code} (${programCourse.program.code}, section ${code})`);
+    throw error;
+  }
+}
+
+// Every active course of the Coordinator's programs, for the "Allocate course" picker.
+export async function listAllocationCourseOptions(auth, query) {
+  requirePermission(auth, ["allocations.manage"], "Only Coordinators allocate courses");
+  const { where } = await programCourseScopeWhere(auth);
+  const semester = await resolveSemester(query.semesterId);
+  const programCourses = await prisma.programCourse.findMany({
+    where: { AND: [where, { course: { isActive: true } }] },
+    include: {
+      program: { select: { id: true, code: true, name: true } },
+      course: { select: { id: true, code: true, title: true, theoryCreditHours: true, labCreditHours: true } },
+      sections: {
+        where: { semesterId: semester.id },
+        orderBy: { sectionCode: "asc" },
+        include: { allocation: { include: { facultyMember: { select: { id: true, fullName: true } } } } },
+      },
+    },
+    orderBy: [{ program: { code: "asc" } }, { semesterNumber: "asc" }, { course: { code: "asc" } }],
+  });
+  return {
+    semester: { id: semester.id, name: semester.name },
+    options: programCourses.map((programCourse) => {
+      const allocation = programCourse.sections.find((section) => section.allocation)?.allocation ?? null;
+      return {
+        id: `${programCourse.programId}:${programCourse.courseId}`,
+        programId: programCourse.programId,
+        courseId: programCourse.courseId,
+        program: programCourse.program,
+        semesterNumber: programCourse.semesterNumber,
+        course: { ...programCourse.course, creditHours: creditHours(programCourse.course) },
+        sectionCount: programCourse.sections.length,
+        allocation: allocation ? { facultyMember: allocation.facultyMember } : null,
+        sections: programCourse.sections.map((section) => ({
+          id: section.id,
+          sectionCode: section.sectionCode,
+          facultyMember: section.allocation?.facultyMember ?? null,
+        })),
+      };
+    }),
   };
 }

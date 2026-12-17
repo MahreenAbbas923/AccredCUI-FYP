@@ -53,3 +53,22 @@ export function validateFocalAssignment(body) {
     focalPersonId: fields.uuid("focalPersonId", { label: "Focal person" }),
   });
 }
+
+export function validateCourseAllocationTarget(input) {
+  const fields = createFieldReader(input);
+  return fields.result({
+    programId: fields.uuid("programId", { label: "Program" }),
+    courseId: fields.uuid("courseId", { label: "Course" }),
+    semesterId: fields.uuid("semesterId", { label: "Semester", required: false }) ?? undefined,
+    sectionCode: readSectionCode(input?.sectionCode),
+  });
+}
+
+function readSectionCode(value) {
+  if (value === undefined || value === null || value === "") return undefined;
+  const code = String(value).trim().toUpperCase();
+  if (!/^[A-Z0-9]{1,10}$/.test(code)) {
+    throw createHttpError(400, "Please correct the highlighted fields", { fields: { sectionCode: "Use letters or digits only, e.g. A or 2B" } });
+  }
+  return code;
+}

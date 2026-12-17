@@ -44,7 +44,8 @@ export async function getCacReport(auth, query) {
 
   const progressByMember = memberProgress(members, tasks).map((member) => {
     const own = tasks.filter((task) => task.assignedToId === member.userId);
-    return { ...member, ...aggregate(own) };
+    const ordered = [...own].sort((first, second) => new Date(first.deadline) - new Date(second.deadline));
+    return { ...member, ...aggregate(own), tasks: ordered.map(presentTask) };
   });
 
   return {

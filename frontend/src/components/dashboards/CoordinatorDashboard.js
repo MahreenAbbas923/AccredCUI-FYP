@@ -13,8 +13,10 @@ export function CoordinatorDashboard({ data }) {
           </Card>
           <QuickLinks
             links={[
-              { href: "/accounts/faculty", label: "Manage faculty", description: "Create faculty member accounts" },
-              { href: "/accounts/focal-persons", label: "Manage focal persons", description: "Assign folder evaluators" },
+              { href: "/allocations", label: "Course allocation", description: "Allocate sections to faculty and change allocations" },
+              { href: "/accounts/focal-persons", label: "Manage focal persons", description: "Add or remove folder evaluators" },
+              { href: "/faculty-performance", label: "Faculty performance", description: "View and export as PDF or Excel" },
+              { href: "/clo-attainment", label: "CLO attainment report", description: "CLO attainment of program courses" },
             ]}
           />
         </div>
